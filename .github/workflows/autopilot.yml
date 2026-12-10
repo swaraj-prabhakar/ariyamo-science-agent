@@ -1,0 +1,30 @@
+# Optional: run the agent on GitHub Actions instead of your own machine.
+# Secrets: GEMINI_API_KEY, YOUTUBE_API_KEY, YT_TOKEN_JSON (contents of secrets/token.json
+# after `python -m agent auth` locally). Set publishing.require_approval: false in
+# config.yaml for fully hands-off posting, or keep it true and approve locally.
+# Note: CPU runners are slow at 3D rendering (set render.scale: 0.67) and the
+# job limit is 6 h; a self-hosted runner with a GPU is the better home for this.
+name: autopilot
+on:
+  schedule: [{ cron: "17 6 * * *" }]
+  workflow_dispatch: {}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install -r requirements.txt && python -m playwright install --with-deps chromium && npm ci
+      - name: restore state
+        uses: actions/cache@v4
+        with: { path: data, key: agent-data-${{ github.run_id }}, restore-keys: agent-data- }
+      - run: mkdir -p secrets && echo '${{ secrets.YT_TOKEN_JSON }}' > secrets/token.json
+      - run: python -m agent autopilot --days 7
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}

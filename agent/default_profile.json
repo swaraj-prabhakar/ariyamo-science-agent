@@ -1,0 +1,70 @@
+{
+  "_note": "Starter profile, inferred from the channel name only. Run `python -m agent analyze` to replace it with one built from the channel's real uploads, stats and transcripts.",
+  "source": "default",
+  "niche": "Faceless cinematic science explainers about little-known, mind-bending facts: space, physics, the human body, Earth's mysteries and forgotten experiments.",
+  "audience": "Curious 16-40 year olds, mostly English-speaking (US, UK, India, Canada, Australia), who watch science shorts and documentary-style long videos.",
+  "content_pillars": [
+    "Space and cosmology mysteries (black holes, dark matter, strange planets, the edge of the universe)",
+    "Physics that breaks intuition (quantum weirdness, time, light, relativity)",
+    "The human body and brain (bizarre biology, evolution leftovers, consciousness)",
+    "Earth's untold stories (deep ocean, extinctions, ancient climate, geology)",
+    "Forgotten or strange experiments and discoveries in the history of science"
+  ],
+  "tone": "Calm, intriguing, slightly mysterious documentary narration. Awe over hype. Clear analogies, no jargon without an instant explanation. Never clickbait that the video does not pay off.",
+  "narrator": "Single unseen narrator, deep and warm, second person ('you') used often to put the viewer inside the scenario.",
+  "pacing_wpm": 150,
+  "hook_formulas": [
+    "Impossible-sounding fact stated flatly, then 'and it's not even the strangest part.'",
+    "Put the viewer in a scenario: 'If you fell into ___, the last thing you'd see is ___.'",
+    "Countdown/stakes: 'In ___ years, ___ will happen. Scientists only found out in ___.'",
+    "Contradiction: 'Everything you were taught about ___ is slightly wrong.'",
+    "Mystery with a number: '___ has been sending the same signal for ___ years. Nobody knows why.'"
+  ],
+  "title_formulas": [
+    "What Happens If You ___?",
+    "Why ___ Shouldn't Exist (But Does)",
+    "The ___ Scientists Can't Explain",
+    "This Is What ___ Really Looks Like",
+    "___ Is Stranger Than You Think",
+    "The Untold Story of ___"
+  ],
+  "title_rules": "40-60 characters, curiosity gap, one concrete noun, no ALL CAPS except one emphasis word, no emojis on long videos. Shorts titles 30-50 chars plus 2-3 hashtags in description.",
+  "thumbnail_rules": {
+    "style": "One dramatic glowing subject on a near-black background (space, cosmic or microscopic), high contrast, cinematic rim light, slight bloom.",
+    "text": "2-4 words max, huge condensed bold font (Anton), white with one word in accent color, never repeating the title.",
+    "colors": ["#3ee0ff", "#ffb13b", "#ff3d5a"],
+    "composition": "Subject on the right two thirds, text on the left third, readable at 160px wide."
+  },
+  "long": {
+    "target_minutes": 9,
+    "structure": [
+      "0:00-0:30 cold-open hook: the most shocking claim + visual, promise the payoff",
+      "0:30-1:00 context: why this matters to you, set an open loop answered near the end",
+      "3-5 chapters, each opening with a mini-hook question and closing with a cliffhanger into the next",
+      "re-hook every 60-90 seconds (new question, 'but here is where it gets strange')",
+      "climax: the biggest reveal pays off the opening promise",
+      "15-20 s outro teasing a related video (end screen)"
+    ]
+  },
+  "short": {
+    "target_seconds": 45,
+    "structure": [
+      "0-2 s: hook line that is a complete shocking claim, on screen as text",
+      "fast escalation of 3-4 facts, each topping the last, new visual every 2-3 s",
+      "final line loops back into the first line so the short replays seamlessly"
+    ]
+  },
+  "retention_techniques": [
+    "Hook in the first sentence; never start with 'Hi guys' or a channel intro",
+    "Open loops: tease an answer and delay it",
+    "Pattern interrupts: change visual every 4-8 s in long videos, 2-3 s in shorts",
+    "Concrete numbers and scale comparisons the viewer can picture",
+    "Second-person scenarios ('imagine you are standing on...')",
+    "Chapter cards that read like questions",
+    "End on a payoff plus a teaser, never 'thanks for watching'"
+  ],
+  "brand": { "accent": "#3ee0ff", "accent2": "#ffb13b", "background": "#05070d" },
+  "cadence": { "long_per_week": 2, "shorts_per_day": 1 },
+  "example_titles": [],
+  "top_hooks": []
+}

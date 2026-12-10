@@ -1,0 +1,62 @@
+# ---------------------------------------------------------------------------
+# YouTube channel agent configuration
+# ---------------------------------------------------------------------------
+channel:
+  handle: "@untoldsciencelab"        # channel whose style is analysed (yours)
+  name: "Untold Science Lab"
+  language: en
+  audience_timezone: America/New_York  # replaced by `analyze` if analytics access is granted
+  made_for_kids: false
+
+# Google AI Studio (Gemini API). Model names change often; check
+# https://aistudio.google.com for the current ones and edit here.
+models:
+  text: gemini-2.5-pro              # scripts, analysis, metadata
+  text_fast: gemini-2.5-flash       # ideas, small jobs
+  tts: gemini-2.5-pro-preview-tts   # narration
+  image: gemini-2.5-flash-image     # thumbnail art + "image" scenes
+  voice: Charon                     # Gemini prebuilt voice (Charon/Fenrir/Orus = deep documentary)
+  voice_style: >-
+    Narrate like a calm, intriguing science documentary host. Low, warm, slightly
+    mysterious. Lean into the reveal moments, pause briefly before surprising facts.
+
+production:
+  long:
+    target_minutes: 9          # overwritten by the analysed profile if present
+    width: 1920
+    height: 1080
+    burn_captions: false       # long videos get an uploaded SRT instead
+  short:
+    target_seconds: 45
+    width: 1080
+    height: 1920
+    burn_captions: true
+  shorts_per_long: 3           # cut-down shorts derived from each long video
+  ai_image_scenes: true        # let the script use Gemini-generated stills for some shots
+  music_volume_db: -24         # under narration, with ducking
+  loudness_lufs: -14
+
+render:
+  fps: 30
+  crf: 18
+  x264_preset: medium
+  workers: 0                   # 0 = cpu_count - 1
+  scale: 1.0                   # render resolution factor; 0.67 renders 720p and upscales (CPU-only machines)
+  # On a machine with a GPU, e.g. ["--use-angle=vulkan", "--enable-gpu"] is much faster.
+  chromium_args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
+  blender_bin: blender         # optional; enables "blender" hero shots
+
+schedule:
+  long_per_week: 2
+  shorts_per_day: 1
+  # Fallback posting windows (audience local time) if analysis has no signal.
+  long_windows: [["Thu", 15], ["Sat", 11], ["Sun", 14]]
+  short_windows: [12, 19]
+  min_hours_between_posts: 6
+
+publishing:
+  require_approval: true       # render -> wait for `approve <id>` -> upload
+  privacy_until_publish: private
+  category_id: "28"            # Science & Technology
+  contains_synthetic_media: true   # YouTube's altered/synthetic content disclosure
+  default_playlist: null

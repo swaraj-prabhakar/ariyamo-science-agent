@@ -1,0 +1,7 @@
+[Unit]
+Description=YouTube agent autopilot (daily)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/yt-agent
+ExecStart=/opt/yt-agent/.venv/bin/python -m agent autopilot --days 7

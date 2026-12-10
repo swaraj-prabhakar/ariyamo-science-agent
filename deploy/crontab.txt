@@ -1,0 +1,5 @@
+# Run the agent every day at 06:17 server time. It is idempotent: it only makes
+# what is missing from the next 7 days, schedules it, and uploads approved videos.
+17 6 * * *  cd /opt/yt-agent && .venv/bin/python -m agent autopilot --days 7 >> data/autopilot.log 2>&1
+# Engagement comments + analytics a few times a day
+47 */6 * * * cd /opt/yt-agent && .venv/bin/python -m agent maintain >> data/maintain.log 2>&1
