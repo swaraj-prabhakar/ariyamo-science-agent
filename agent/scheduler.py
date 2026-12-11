@@ -44,30 +44,48 @@ def _score(kind, dt):
     return prior + 0.8 * lift
 
 
-def next_slots(kind: str, n: int = 1, start: datetime | None = None, horizon_days: int = 21) -> list[datetime]:
+def _windows(kind: str, day0: datetime, horizon_days: int) -> list[datetime]:
+    """The configured weekly timetable, expanded over the horizon (audience-local time)."""
+    sc = cfg["schedule"]
+    out = []
+    for d in range(horizon_days + 1):
+        day = day0 + timedelta(days=d)
+        if kind == "long":
+            hours = [h for wd, h in sc["long_windows"] if DAYS.index(wd) == day.weekday()]
+        else:
+            hours = list(sc["short_windows"])
+        out += [day.replace(hour=h, minute=0, second=0, microsecond=0) for h in hours]
+    return sorted(out)
+
+
+def next_slots(kind: str, n: int = 1, start: datetime | None = None, horizon_days: int = 28) -> list[datetime]:
+    """Next n free publish slots, in order. Slots come from the weekly timetable in
+    config.yaml (long_windows / short_windows); if a week has more windows than
+    long_per_week (or a day more than shorts_per_day), the best-scoring ones win."""
     tz = _tz()
     now = (start or datetime.now(tz)).astimezone(tz)
     earliest = now + timedelta(hours=3)  # give YouTube time to process HD
-    booked = [(datetime.fromisoformat(t).astimezone(tz), k) for t, k in store.booked_slots()]
-    gap = timedelta(hours=cfg["schedule"]["min_hours_between_posts"])
-    if kind == "long":
-        spacing = timedelta(days=max(1.0, 7 / max(1, cfg["schedule"]["long_per_week"]) * 0.75))
-    else:
-        spacing = timedelta(hours=max(4, 24 / max(1, cfg["schedule"]["shorts_per_day"]) * 0.6))
-    day0 = now.replace(minute=0, second=0, microsecond=0)
+    sc = cfg["schedule"]
+    gap = timedelta(hours=sc["min_hours_between_posts"])
+    booked = [datetime.fromisoformat(t).astimezone(tz) for t, k in store.booked_slots() if k == kind]
+    day0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
+
+    # keep the best `quota` windows per week (long) or per day (short)
+    per = (lambda dt: dt.isocalendar()[:2]) if kind == "long" else (lambda dt: dt.date())
+    quota = sc["long_per_week"] if kind == "long" else sc["shorts_per_day"]
+    groups: dict = {}
+    for w in _windows(kind, day0, horizon_days):
+        groups.setdefault(per(w), []).append(w)
+    slots = []
+    for ws in groups.values():
+        slots += sorted(sorted(ws, key=lambda w: -_score(kind, w))[:quota])
+    slots.sort()
+
     picked: list[datetime] = []
-    while len(picked) < n:
-        taken = [t for t, _ in booked] + picked
-        same = [t for t, k in booked if k == kind] + picked
-        best = None
-        for h in range(horizon_days * 24):
-            dt = day0 + timedelta(hours=h)
-            if dt < earliest or any(abs(dt - b) < gap for b in taken) or any(abs(dt - p) < spacing for p in same):
-                continue
-            s = _score(kind, dt) - h / (24 * horizon_days) * 0.5  # prefer sooner among equals
-            if best is None or s > best[0]:
-                best = (s, dt)
-        if not best:
+    for w in slots:
+        if len(picked) >= n:
             break
-        picked.append(best[1])
-    return sorted(picked)
+        if w < earliest or any(abs(w - b) < gap for b in booked + picked):
+            continue
+        picked.append(w)
+    return picked

@@ -18,45 +18,89 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import time
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from . import pipeline, scheduler, store
 from .config import DATA, cfg
 
 
-def autopilot(days: int):
-    """Idempotent: run it daily (cron / GitHub Actions). Fills the next `days`
-    with long videos + shorts at the best slots, honouring the approval gate."""
-    # refresh the style profile monthly so the agent keeps learning from results
-    prof = DATA / "channel_profile.json"
-    if not prof.exists() or datetime.now().timestamp() - prof.stat().st_mtime > 30 * 86400:
+def _profile_age_days() -> float:
+    """Days since the last channel analysis (stored in the file, not its mtime,
+    because CI checkouts reset modification times)."""
+    p = DATA / "channel_profile.json"
+    if not p.exists():
+        return 1e9
+    try:
+        when = json.loads(p.read_text()).get("analysed_at")
+        return (datetime.now() - datetime.fromisoformat(when)).total_seconds() / 86400 if when else 1e9
+    except Exception:
+        return 1e9
+
+
+def autopilot(days: int = 7, max_uploads: int | None = None, budget_minutes: float | None = None):
+    """Idempotent: run it daily (cron, or the GitHub Actions workflow). Fills the next
+    `days` with long videos + shorts at the best slots, honouring the approval gate.
+
+    max_uploads:    cap on videos uploaded this run (YouTube's daily API quota); a long
+                    video counts 1 + its spin-off shorts.
+    budget_minutes: stop starting new videos when the next one would not finish in time
+                    (GitHub-hosted jobs are killed after 6 h)."""
+    t0 = time.monotonic()
+    ci = cfg.get("ci", {})
+    est = {"long": ci.get("minutes_per_long", 110), "short": ci.get("minutes_per_short", 12)}
+    cost = {"long": 1 + cfg["production"]["shorts_per_long"], "short": 1}
+    uploads_left = max_uploads if max_uploads is not None else 10 ** 6
+
+    # files rendered by an earlier run that no longer exist (CI runners are wiped)
+    for r in store.list_():
+        if r["status"] in ("rendered", "approved") and not (Path(r["dir"]) / "final.mp4").exists():
+            store.update(r["id"], status="failed", error="render files missing (runner was reset before upload)")
+
+    # refresh the style profile monthly so the agent keeps learning
+    if _profile_age_days() > 30:
         try:
             from . import analyze
             analyze.run()
         except Exception as e:
             print(f"analysis skipped: {e}")
 
-    horizon = datetime.now().astimezone() + timedelta(days=days)
     def queued(kind):
         return [r for r in store.list_(kind=kind) if r["status"] in ("rendered", "approved", "uploaded")
                 and (not r["publish_at"] or datetime.fromisoformat(r["publish_at"]) > datetime.now().astimezone())]
 
+    def can_start(kind):
+        if cost[kind] > uploads_left:
+            return False
+        if budget_minutes and (time.monotonic() - t0) / 60 + est[kind] > budget_minutes:
+            return False
+        return True
+
     need_long = max(0, round(cfg["schedule"]["long_per_week"] * days / 7) - len(queued("long")))
     for _ in range(need_long):
+        if not can_start("long"):
+            print("long video budget reached for this run; the next run continues")
+            break
         pipeline.produce("long")
+        uploads_left -= cost["long"]
     need_short = max(0, cfg["schedule"]["shorts_per_day"] * days - len(queued("short")))
     for _ in range(need_short):
+        if not can_start("short"):
+            print("shorts budget reached for this run; the next run continues")
+            break
         pipeline.produce("short")
+        uploads_left -= cost["short"]
 
     # give every unscheduled finished video a slot (longs first, then their shorts)
     for r in sorted(store.list_(status="rendered"), key=lambda r: r["kind"] != "long"):
         if not r["publish_at"]:
             slot = pipeline.assign_slot(r["id"])
             print(f"  {r['kind']:5} {slot:%a %d %b %H:%M}  {r['title']}")
-    if not cfg["publishing"]["require_approval"]:
+    if not require_approval():
         for r in store.list_(status="rendered"):
-            if r["publish_at"] and datetime.fromisoformat(r["publish_at"]) <= horizon:
-                store.update(r["id"], status="approved")
+            store.update(r["id"], status="approved")
     for r in sorted(store.list_(status="approved"), key=lambda r: r["kind"] != "long"):
         try:
             pipeline.upload(r["id"])
@@ -67,6 +111,11 @@ def autopilot(days: int):
     pending = store.list_(status="rendered")
     if pending:
         print(f"\n{len(pending)} video(s) waiting for approval: python -m agent queue / approve <id>")
+
+
+def require_approval() -> bool:
+    env = os.getenv("AGENT_REQUIRE_APPROVAL")
+    return cfg["publishing"]["require_approval"] if env is None else env.lower() in ("1", "true", "yes")
 
 
 def main():
@@ -84,6 +133,7 @@ def main():
     ap_ = sub.add_parser("approve"); ap_.add_argument("ids", nargs="*"); ap_.add_argument("--all", action="store_true")
     u = sub.add_parser("upload"); u.add_argument("id")
     au = sub.add_parser("autopilot"); au.add_argument("--days", type=int, default=7)
+    au.add_argument("--max-uploads", type=int); au.add_argument("--budget-minutes", type=float)
     sub.add_parser("maintain")
     args = ap.parse_args()
 
@@ -152,7 +202,7 @@ def main():
     elif args.cmd == "upload":
         pipeline.upload(args.id)
     elif args.cmd == "autopilot":
-        autopilot(args.days)
+        autopilot(args.days, args.max_uploads, args.budget_minutes)
     elif args.cmd == "maintain":
         pipeline.maintain()
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import re
 import subprocess
 from datetime import datetime, timedelta
@@ -181,18 +182,26 @@ def upload(vid: str) -> str:
         link = f"Full video: https://youtu.be/{parent['youtube_id']}" if parent and parent["youtube_id"] else ""
         meta["description"] = meta["description"].replace("{LONG_URL}", link)
     meta["description"] = meta["description"].replace("{LONG_URL}", "").strip()
-    print(f"[{vid}] uploading, publishes {when:%a %d %b %H:%M %Z}")
-    yid = youtube.upload_video(d / "final.mp4", meta, when)
+    # "scheduled": private + publishAt (YouTube publishes it). "draft": private, no date;
+    # review in YouTube Studio and publish/schedule yourself.
+    mode = os.getenv("AGENT_PUBLISH_MODE") or cfg["publishing"].get("mode", "scheduled")
+    if mode == "draft":
+        print(f"[{vid}] uploading as private draft (suggested slot {when:%a %d %b %H:%M %Z})")
+        yid = youtube.upload_video(d / "final.mp4", meta, None, privacy="private")
+    else:
+        print(f"[{vid}] uploading, publishes {when:%a %d %b %H:%M %Z}")
+        yid = youtube.upload_video(d / "final.mp4", meta, when)
     store.update(vid, youtube_id=yid, status="uploaded")
     if row["kind"] == "long":
         try:
             youtube.set_thumbnail(yid, Path(meta["thumbnails"][0]))
         except Exception as e:
             print(f"  thumbnail: {e} (custom thumbnails need a phone-verified channel)")
-    try:
-        youtube.upload_captions(yid, d / "captions.srt", cfg["channel"].get("subtitle_language", "en"))
-    except Exception as e:
-        print(f"  captions: {e}")
+    if row["kind"] == "long":  # shorts have burned-in subtitles; skipping saves API quota
+        try:
+            youtube.upload_captions(yid, d / "captions.srt", cfg["channel"].get("subtitle_language", "en"))
+        except Exception as e:
+            print(f"  captions: {e}")
     if cfg["publishing"].get("default_playlist"):
         youtube.add_to_playlist(yid, cfg["publishing"]["default_playlist"])
     print(f"  https://youtu.be/{yid}")

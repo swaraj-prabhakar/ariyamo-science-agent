@@ -1,30 +1,131 @@
-# Optional: run the agent on GitHub Actions instead of your own machine.
-# Secrets: GEMINI_API_KEY, YOUTUBE_API_KEY, YT_TOKEN_JSON (contents of secrets/token.json
-# after `python -m agent auth` locally). Set publishing.require_approval: false in
-# config.yaml for fully hands-off posting, or keep it true and approve locally.
-# Note: CPU runners are slow at 3D rendering (set render.scale: 0.67) and the
-# job limit is 6 h; a self-hosted runner with a GPU is the better home for this.
-name: autopilot
+# Ariyamo Science agent on GitHub Actions.
+#
+# No schedule here on purpose: trigger it from your own cron job through the GitHub
+# API (see docs/github-actions.md). Each run restores the agent's state from the
+# "state" branch, does its task, uploads the videos to YouTube (private + scheduled),
+# and saves the state back. Runs never overlap (concurrency group).
+#
+# Repository secrets needed: GEMINI_API_KEY, YOUTUBE_API_KEY, YT_TOKEN_JSON
+name: agent
+
 on:
-  schedule: [{ cron: "17 6 * * *" }]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "autopilot | maintain | analyze | branding | make-long | make-short | queue"
+        default: autopilot
+        required: true
+      max_uploads:
+        description: "Max YouTube uploads this run (a long video = 1 + its 3 shorts). Keeps you inside the daily API quota."
+        default: "4"
+      budget_minutes:
+        description: "Stop starting new videos after this many minutes (job hard limit is 6 h)"
+        default: "300"
+      days:
+        description: "How many days ahead autopilot keeps filled"
+        default: "7"
+      publish_mode:
+        description: "scheduled (YouTube auto-publishes at the slot) | draft (private; you publish in Studio)"
+        default: scheduled
+      topic:
+        description: "Optional topic for make-long / make-short"
+        default: ""
+      keep_videos:
+        description: "Attach rendered videos to the run for 5 days. Public repo: ANYONE can download them before they publish."
+        default: "no"
+
+permissions:
+  contents: write   # save the state branch
+
+concurrency:
+  group: ariyamo-agent
+  cancel-in-progress: false
+
 jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      AGENT_REQUIRE_APPROVAL: "false"            # runners are wiped after the job: upload what we render
+      AGENT_PUBLISH_MODE: ${{ inputs.publish_mode }}
+      AGENT_RENDER_SCALE: "0.75"                 # render 1440x810 / 810x1440 and upscale: ~45% faster on CPU
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
+        with:
+          python-version: "3.12"
+          cache: pip
+
       - uses: actions/setup-node@v4
-        with: { node-version: "22" }
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: pip install -r requirements.txt && python -m playwright install --with-deps chromium && npm ci
-      - name: restore state
-        uses: actions/cache@v4
-        with: { path: data, key: agent-data-${{ github.run_id }}, restore-keys: agent-data- }
-      - run: mkdir -p secrets && echo '${{ secrets.YT_TOKEN_JSON }}' > secrets/token.json
-      - run: python -m agent autopilot --days 7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q -r requirements.txt
+          python -m playwright install --with-deps chromium
+          npm ci --no-audit --no-fund
+
+      - name: Restore agent state
+        run: bash deploy/ci_state.sh restore
+
+      - name: YouTube credentials
+        if: ${{ inputs.task != 'queue' }}
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
+        run: |
+          mkdir -p secrets
+          printf '%s' "$YT_TOKEN_JSON" > secrets/token.json
+          chmod 600 secrets/token.json
+
+      - name: Run ${{ inputs.task }}
+        env:   # inputs go through env, never pasted into the script (no shell injection)
+          TASK: ${{ inputs.task }}
+          TOPIC: ${{ inputs.topic }}
+          DAYS: ${{ inputs.days }}
+          MAX_UPLOADS: ${{ inputs.max_uploads }}
+          BUDGET: ${{ inputs.budget_minutes }}
+        run: |
+          case "$TASK" in
+            autopilot)  python -m agent autopilot --days "$DAYS" --max-uploads "$MAX_UPLOADS" --budget-minutes "$BUDGET" ;;
+            maintain)   python -m agent maintain ;;
+            analyze)    python -m agent analyze ;;
+            branding)   python -m agent branding --upload ;;
+            make-long|make-short)
+                        python -m agent make "${TASK#make-}" ${TOPIC:+--topic "$TOPIC"}
+                        python -m agent autopilot --days 0 --max-uploads "$MAX_UPLOADS" ;;  # schedule + upload it
+            queue)      python -m agent queue ;;
+            *) echo "unknown task: $TASK"; exit 2 ;;
+          esac
+
+      - name: Save agent state
+        if: ${{ always() }}
+        run: bash deploy/ci_state.sh save
+
+      - name: Keep rendered videos for 5 days (download from the run page)
+        if: ${{ always() && inputs.keep_videos == 'yes' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: videos-${{ github.run_id }}
+          path: |
+            output/*/final.mp4
+            output/*/thumb_*.jpg
+            output/*/meta.json
+            output/branding/*.png
+          if-no-files-found: ignore
+          retention-days: 5
+
+      - name: Queue
+        if: ${{ always() }}
+        run: python -m agent queue | tail -30 >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Remove credentials
+        if: ${{ always() }}
+        run: rm -rf secrets

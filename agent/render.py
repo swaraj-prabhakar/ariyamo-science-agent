@@ -61,7 +61,7 @@ def render_shot(spec: dict, out: str | Path, width: int, height: int, fps: int) 
     port = _serve_root()
     n = max(1, round(spec.get("duration", 5) * fps))
     # Render smaller and upscale (big speed-up on CPU-only machines).
-    scale = float(cfg["render"].get("scale", 1.0))
+    scale = float(os.getenv("AGENT_RENDER_SCALE") or cfg["render"].get("scale", 1.0))
     out_w, out_h = width, height
     width, height = int(width * scale) // 2 * 2, int(height * scale) // 2 * 2
     vf = ["-vf", f"scale={out_w}:{out_h}:flags=lanczos"] if scale != 1.0 else []

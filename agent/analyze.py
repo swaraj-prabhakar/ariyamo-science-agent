@@ -151,6 +151,7 @@ FULL TRANSCRIPT OF THE BEST LONG VIDEO (style/pacing reference):
 """
     prof = llm.json_call(prompt, temperature=0.4, images=thumbs)
     prof["audience_timezone"] = tz
+    prof["analysed_at"] = datetime.now().isoformat()
     prof["publish_lift"] = {k: {"by_weekday": v.get("by_weekday"), "by_hour3": v.get("by_hour3")} for k, v in s.items()}
     (DATA / "channel_profile.json").write_text(json.dumps(prof, indent=2))
     _report(raw, prof)

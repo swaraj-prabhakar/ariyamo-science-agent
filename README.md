@@ -129,14 +129,18 @@ Each video folder `output/<id>/` holds `final.mp4`, `thumb_a/b/c.jpg`, `captions
 
 ### Running it hands-off
 
-`autopilot` is idempotent. Run it daily with cron (`deploy/crontab.txt`), a systemd timer
-(`deploy/yt-agent.timer`) or GitHub Actions (`.github/workflows/autopilot.yml`). With
-`publishing.require_approval: true` (default) it renders and schedules, then waits for
-`approve`. Set it to `false` for fully automatic posting.
+**GitHub Actions (recommended for this repo):** see [docs/github-actions.md](docs/github-actions.md).
+The workflow is started by your own cron job through the GitHub API. Each run renders, uploads
+as private and scheduled, and keeps the agent's memory on a `state` branch. It makes 4 long
+videos a week and 2 Shorts a day.
 
-Uploads go up as **private with `publishAt`**, and YouTube makes them public at the chosen
-slot. Longs are scheduled before their Shorts, and each Short's description links to the
-full video.
+**Your own machine:** run `autopilot` daily with cron (`deploy/crontab.txt`) or a systemd timer
+(`deploy/yt-agent.timer`). With `publishing.require_approval: true` (the local default) it
+renders and schedules, then waits for `approve`.
+
+Uploads go up as **private with `publishAt`**, and YouTube makes them public at the slot. You
+can watch and edit them in the YouTube Studio app before then. Long videos are scheduled before
+their Shorts, and each Short's description links to the full video.
 
 ## How the content is built to retain viewers
 

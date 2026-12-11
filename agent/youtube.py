@@ -134,14 +134,15 @@ def video_performance(video_id: str, days: int = 28) -> dict:
 
 
 # ---------------- publishing (OAuth) ----------------
-def upload_video(path: Path, meta: dict, publish_at: datetime | None) -> str:
+def upload_video(path: Path, meta: dict, publish_at: datetime | None, privacy: str | None = None) -> str:
     """Resumable upload. If publish_at is given the video stays private and
-    YouTube publishes it automatically at that time (status.publishAt)."""
+    YouTube publishes it automatically at that time (status.publishAt).
+    Without publish_at it is uploaded with `privacy` (default: private draft)."""
     from googleapiclient.http import MediaFileUpload
 
     pub = cfg["publishing"]
     status = {
-        "privacyStatus": "private" if publish_at else pub.get("privacy_now", "public"),
+        "privacyStatus": "private" if publish_at else (privacy or pub.get("privacy_now", "private")),
         "selfDeclaredMadeForKids": cfg["channel"].get("made_for_kids", False),
         "containsSyntheticMedia": pub.get("contains_synthetic_media", True),
     }

@@ -71,6 +71,11 @@ production:
   music_volume_db: -24         # under narration, with ducking
   loudness_lufs: -14
 
+# GitHub Actions run budget (4-vCPU public-repo runner, render.scale 0.75)
+ci:
+  minutes_per_long: 110        # one long video + its spin-off shorts
+  minutes_per_short: 12
+
 render:
   fps: 30
   crf: 18
@@ -82,20 +87,21 @@ render:
   blender_bin: blender         # optional; enables "blender" hero shots
 
 schedule:
-  long_per_week: 2
-  shorts_per_day: 1
+  long_per_week: 4
+  shorts_per_day: 2            # 4 longs x 3 spin-off shorts covers most of these
   # Fallback posting windows (audience local time) if analysis has no signal.
   # Audience-local (IST) windows: just before the Kerala/Gulf evening peak, weekend late mornings.
-  long_windows: [["Thu", 18], ["Sat", 17], ["Sun", 11]]
+  long_windows: [["Mon", 18], ["Wed", 18], ["Fri", 18], ["Sun", 11]]
   long_prime_hours: [17, 20]
-  short_windows: [13, 20]
+  short_windows: [13, 20]      # two shorts a day: lunch break and evening
   # The reference channel's audience lives in other time zones, so its publish-time
   # data is ignored unless you turn this on.
   use_reference_timing: false
-  min_hours_between_posts: 6
+  min_hours_between_posts: 6  # between two posts of the same kind
 
 publishing:
-  require_approval: true       # render -> wait for `approve <id>` -> upload
+  require_approval: true       # render -> wait for `approve <id>` -> upload (the GitHub workflow turns this off)
+  mode: scheduled              # scheduled = private + auto-publish at the slot; draft = private, you publish in Studio
   privacy_until_publish: private
   category_id: "28"            # Science & Technology
   contains_synthetic_media: true   # YouTube's altered/synthetic content disclosure

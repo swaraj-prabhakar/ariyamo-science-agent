@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from agent import captions, scheduler
@@ -29,7 +29,10 @@ def test_slots_spaced_and_in_future():
     start = datetime(2026, 12, 7, 9, tzinfo=ZoneInfo("America/New_York"))  # a Monday
     longs = scheduler.next_slots("long", 3, start=start)
     assert len(longs) == 3 and all(s > start for s in longs)
-    assert all((b - a).total_seconds() >= 2.5 * 86400 for a, b in zip(longs, longs[1:]))
+    per_week = scheduler.cfg["schedule"]["long_per_week"]
+    assert all((b - a).total_seconds() >= 7 / per_week * 0.75 * 86400 - 1 for a, b in zip(longs, longs[1:]))
+    four_weeks = scheduler.next_slots("long", per_week * 4, start=start)
+    assert four_weeks[-1] - four_weeks[0] < timedelta(days=28)  # keeps the weekly volume
     shorts = scheduler.next_slots("short", 4, start=start)
     assert all(11 <= s.hour <= 21 for s in shorts)
 
