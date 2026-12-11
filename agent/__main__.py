@@ -1,5 +1,6 @@
 """CLI.   python -m agent <command>
 
+  check                        test the API keys and YouTube login
   names                        suggest original names for your channel
   voices [--text T]            audition AI Studio voices reading Malayalam -> output/voices
   analyze [--handle @x ...]    study reference channel(s) -> data/channel_profile.json
@@ -113,6 +114,46 @@ def autopilot(days: int = 7, max_uploads: int | None = None, budget_minutes: flo
         print(f"\n{len(pending)} video(s) waiting for approval: python -m agent queue / approve <id>")
 
 
+def check():
+    """Verify every key and login, with a plain-language result for each."""
+    ok = True
+    def line(good, what, detail=""):
+        nonlocal ok
+        ok &= bool(good)
+        print(f"{'OK  ' if good else 'FAIL'}  {what}" + (f": {detail}" if detail else ""))
+    from . import llm, youtube
+    try:
+        r = llm.text("Reply with the single word: ready", fast=True, temperature=0)
+        line(True, "Gemini API key (Google AI Studio)", r.strip()[:30])
+        tts = llm.tts_models()
+        line(bool(tts), "AI Studio speech models", ", ".join(tts[:4]) or "none found")
+        if tts:
+            print(f"      narration will use: {llm._tts_model()}")
+    except Exception as e:
+        line(False, "Gemini API key (Google AI Studio)", str(e)[:150])
+    try:
+        refs = cfg.get("reference", {}).get("channels", [])
+        ch = youtube.channel_by_handle(refs[0]) if refs else None
+        line(True, "YouTube API key", f"can read {ch['snippet']['title']}" if ch else "")
+    except Exception as e:
+        line(False, "YouTube API key", str(e)[:150])
+    try:
+        me = youtube.yt(oauth=True).channels().list(part="snippet,statistics", mine=True).execute()["items"][0]
+        line(True, "YouTube login (uploads)", f"signed in as channel '{me['snippet']['title']}'")
+        if me["snippet"]["title"].strip().lower() != (cfg["channel"].get("name") or "").strip().lower():
+            print(f"      note: config says '{cfg['channel'].get('name')}'. If that's the wrong channel, redo the login and pick the right one")
+    except Exception as e:
+        line(False, "YouTube login (uploads)", str(e)[:150])
+    try:
+        youtube.top_countries(days=28)
+        line(True, "YouTube Analytics access")
+    except Exception as e:
+        line(False, "YouTube Analytics access", str(e)[:150])
+    print("\nall good" if ok else "\nfix the FAIL lines above (see docs/phone-setup.md)")
+    if not ok:
+        raise SystemExit(1)
+
+
 def require_approval() -> bool:
     env = os.getenv("AGENT_REQUIRE_APPROVAL")
     return cfg["publishing"]["require_approval"] if env is None else env.lower() in ("1", "true", "yes")
@@ -124,6 +165,7 @@ def main():
     a = sub.add_parser("analyze"); a.add_argument("--handle", nargs="*"); a.add_argument("--max", type=int, default=400)
     sub.add_parser("auth")
     sub.add_parser("names")
+    sub.add_parser("check")
     v = sub.add_parser("voices"); v.add_argument("--text"); v.add_argument("--voices", nargs="*")
     b = sub.add_parser("branding"); b.add_argument("--upload", action="store_true")
     i = sub.add_parser("ideas"); i.add_argument("--kind", default="long")
@@ -140,6 +182,8 @@ def main():
     if args.cmd == "analyze":
         from . import analyze
         analyze.run(args.handle, args.max)
+    elif args.cmd == "check":
+        check()
     elif args.cmd == "names":
         from . import branding
         for n in branding.suggest_names():

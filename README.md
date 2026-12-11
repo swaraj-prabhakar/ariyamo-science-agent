@@ -129,7 +129,7 @@ Each video folder `output/<id>/` holds `final.mp4`, `thumb_a/b/c.jpg`, `captions
 
 ### Running it hands-off
 
-**GitHub Actions (recommended for this repo):** see [docs/github-actions.md](docs/github-actions.md).
+**GitHub Actions (recommended for this repo):** see [docs/github-actions.md](docs/github-actions.md), or [docs/phone-setup.md](docs/phone-setup.md) to set everything up from a phone.
 The workflow is started by your own cron job through the GitHub API. Each run renders, uploads
 as private and scheduled, and keeps the agent's memory on a `state` branch. It makes 4 long
 videos a week and 2 Shorts a day.

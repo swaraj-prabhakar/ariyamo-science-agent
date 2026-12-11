@@ -29,10 +29,19 @@ def oauth_credentials(interactive: bool = False):
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
 
-    creds = Credentials.from_authorized_user_file(str(TOKEN), SCOPES) if TOKEN.exists() else None
-    if creds and creds.expired and creds.refresh_token:
+    creds = None
+    if TOKEN.exists() and TOKEN.read_text().strip():
+        creds = Credentials.from_authorized_user_file(str(TOKEN), SCOPES)
+    elif os.getenv("YT_REFRESH_TOKEN"):
+        # Phone-friendly setup: three secrets from Google's OAuth Playground instead of token.json
+        creds = Credentials(None, refresh_token=os.environ["YT_REFRESH_TOKEN"].strip(),
+                            token_uri="https://oauth2.googleapis.com/token",
+                            client_id=os.environ["YT_CLIENT_ID"].strip(),
+                            client_secret=os.environ["YT_CLIENT_SECRET"].strip(), scopes=SCOPES)
+    if creds and not creds.valid and creds.refresh_token:
         creds.refresh(Request())
-        TOKEN.write_text(creds.to_json())
+        if TOKEN.parent.exists():
+            TOKEN.write_text(creds.to_json())
     if not creds or not creds.valid:
         if not interactive:
             raise RuntimeError("Not authorised. Run: python -m agent auth")
