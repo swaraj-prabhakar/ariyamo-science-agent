@@ -64,8 +64,37 @@ def json_call(prompt, system: str | None = None, fast=False, temperature=0.9, im
     return json.loads(raw)
 
 
-def speech(text_: str, voice: str | None = None, style: str | None = None) -> bytes:
-    """Return raw PCM (s16le, 24 kHz, mono) narration for text_."""
+_tts_choice = None
+
+
+def tts_models() -> list[str]:
+    """Speech models this API key can use, newest first (as listed by AI Studio)."""
+    names = [m.name.split("/")[-1] for m in client().models.list() if "tts" in m.name.lower()]
+    def rank(n):  # prefer newer versions, then flash over flash-lite, stable over preview
+        ver = [int(x) if x.isdigit() else 0 for x in re.findall(r"\d+", n)[:2]]
+        return (ver, "lite" not in n, "preview" not in n)
+    return sorted(set(names), key=rank, reverse=True)
+
+
+def _tts_model() -> str:
+    """The configured model if it exists, else the newest TTS model AI Studio offers."""
+    global _tts_choice
+    if _tts_choice:
+        return _tts_choice
+    want = cfg["models"]["tts"]
+    try:
+        avail = tts_models()
+    except Exception:
+        avail = []
+    _tts_choice = want if (not avail or want in avail) else avail[0]
+    if _tts_choice != want:
+        print(f"  tts model {want} not available; using {_tts_choice}")
+    return _tts_choice
+
+
+def speech(text_: str, voice: str | None = None, style: str | None = None) -> tuple[bytes, str]:
+    """Narration via Google AI Studio (Gemini TTS). Returns (audio bytes, mime type);
+    the mime type is usually raw PCM, e.g. "audio/L16;codec=pcm;rate=24000"."""
     from google.genai import types
     voice = voice or cfg["models"]["voice"]
     style = style or cfg["models"].get("voice_style", "")
@@ -75,8 +104,21 @@ def speech(text_: str, voice: str | None = None, style: str | None = None) -> by
         speech_config=types.SpeechConfig(voice_config=types.VoiceConfig(
             prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice))),
     )
-    r = _retry(lambda: client().models.generate_content(model=cfg["models"]["tts"], contents=prompt, config=conf))
-    return r.candidates[0].content.parts[0].inline_data.data
+    r = _retry(lambda: client().models.generate_content(model=_tts_model(), contents=prompt, config=conf))
+    part = r.candidates[0].content.parts[0].inline_data
+    return part.data, (part.mime_type or "audio/L16;rate=24000")
+
+
+def speech_to_wav(text_: str, dest, voice: str | None = None, style: str | None = None):
+    import wave
+    data, mime = speech(text_, voice, style)
+    if "wav" in mime.lower():
+        open(dest, "wb").write(data)
+        return dest
+    m = re.search(r"rate=(\d+)", mime)
+    with wave.open(str(dest), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(int(m.group(1)) if m else 24000); w.writeframes(data)
+    return dest
 
 
 def image(prompt: str, aspect: str = "16:9") -> bytes:

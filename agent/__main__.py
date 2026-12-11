@@ -1,6 +1,7 @@
 """CLI.   python -m agent <command>
 
   names                        suggest original names for your channel
+  voices [--text T]            audition AI Studio voices reading Malayalam -> output/voices
   analyze [--handle @x ...]    study reference channel(s) -> data/channel_profile.json
   auth                         one-time OAuth login for uploading
   branding [--upload]          logo, banner, watermark, About text
@@ -74,6 +75,7 @@ def main():
     a = sub.add_parser("analyze"); a.add_argument("--handle", nargs="*"); a.add_argument("--max", type=int, default=400)
     sub.add_parser("auth")
     sub.add_parser("names")
+    v = sub.add_parser("voices"); v.add_argument("--text"); v.add_argument("--voices", nargs="*")
     b = sub.add_parser("branding"); b.add_argument("--upload", action="store_true")
     i = sub.add_parser("ideas"); i.add_argument("--kind", default="long")
     m = sub.add_parser("make"); m.add_argument("kind", choices=["long", "short"]); m.add_argument("--topic"); m.add_argument("--angle", default="")
@@ -93,6 +95,22 @@ def main():
         for n in branding.suggest_names():
             print(f"{n['name']:28} {n.get('why', '')}" + (f"   ⚠ {n['clash']}" if n.get("clash") else ""))
         print('\nput your choice in config.yaml -> channel.name, then run: python -m agent branding')
+    elif args.cmd == "voices":
+        from . import llm
+        from .config import OUT
+        print("AI Studio TTS models for your key:", ", ".join(llm.tts_models()) or "none found")
+        print("using:", llm._tts_model())
+        text = args.text or ("ഒരു ബ്ലാക്ക് ഹോളിലേക്ക് നിങ്ങൾ വീണാൽ, അവസാനമായി കാണുന്നത് "
+                             "ഈ പ്രപഞ്ചത്തിന്റെ മുഴുവൻ ഭാവിയുമായിരിക്കും. പക്ഷേ, ആരും പറയാത്ത ഒരു ഭാഗമുണ്ട്.")
+        out = OUT / "voices"
+        out.mkdir(parents=True, exist_ok=True)
+        for name in args.voices or ["Charon", "Orus", "Fenrir", "Iapetus", "Algenib", "Alnilam", "Kore", "Gacrux"]:
+            try:
+                llm.speech_to_wav(text, out / f"{name}.wav", voice=name)
+                print(f"  {out / (name + '.wav')}")
+            except Exception as e:
+                print(f"  {name}: {str(e)[:100]}")
+        print("listen, then set models.voice in config.yaml")
     elif args.cmd == "auth":
         from . import youtube
         youtube.oauth_credentials(interactive=True)

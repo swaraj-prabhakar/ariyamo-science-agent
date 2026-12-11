@@ -42,7 +42,7 @@ def narrate(scenes: list[dict], out_dir: Path, pad: float = 0.22) -> list[float]
                 secs = max(1.2, len((sc.get("subtitle") or sc["narration"]).split()) / 2.6)
                 _ff("-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", f"{secs:.2f}", raw)
             else:
-                _pcm_to_wav(llm.speech(sc["narration"]), raw)
+                llm.speech_to_wav(sc["narration"], raw)
             # trim TTS silence at both ends, add a consistent breath at the end
             trim = "" if llm.offline() else ("silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
                                              "silenceremove=start_periods=1:start_threshold=-45dB,areverse,")

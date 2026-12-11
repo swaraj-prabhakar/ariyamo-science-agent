@@ -52,9 +52,11 @@ Set in `config.yaml` → `channel:` (`language: ml`, `subtitle_language: en`, `m
    sounds like a Kerala science YouTuber, not a literal translation. Common technical words
    like "black hole" stay in English as people say them, and analogies may be swapped for Kerala
    ones, in which case the English subtitle is updated to match.
-3. Gemini TTS reads the Malayalam (voice and style under `models:`). Listen to the first few
-   videos. If the Malayalam pronunciation isn't good enough, try another `voice` or `tts` model
-   in `config.yaml`.
+3. Google AI Studio's Gemini TTS reads the Malayalam (default `gemini-3.8-flash-tts`, which
+   lists Malayalam support). If that model isn't offered to your key, the agent picks the newest
+   TTS model AI Studio lists. Run `python -m agent voices` first: it prints the available TTS
+   models and saves a Malayalam sample in 8 voices to `output/voices/`. Choose one and set
+   `models.voice` in `config.yaml`.
 4. English subtitles are timed to each Malayalam line and never run into the next scene.
    Long videos get an uploaded English caption track. Shorts get big burned-in English phrases.
    Uploads are tagged with Malayalam audio and English metadata.
