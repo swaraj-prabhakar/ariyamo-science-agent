@@ -90,7 +90,7 @@ def run() -> Path:
 
     # copy
     if llm.offline():
-        copy = {"tagline": "Curiosity, rendered.", "description": p["niche"], "keywords": "science space physics biology mysteries",
+        copy = {"tagline": "Kerala to the cosmos", "description": p["niche"], "keywords": "science space physics biology mysteries",
                 "trailer_script": "", "about_links": []}
     else:
         copy = llm.json_call(f"""Write YouTube channel branding copy for "{name}".

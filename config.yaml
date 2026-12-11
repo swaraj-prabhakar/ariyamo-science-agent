@@ -3,8 +3,8 @@
 # ---------------------------------------------------------------------------
 # YOUR channel. Its own name, handle and look: nothing here is copied from the reference.
 channel:
-  name: ""                           # your channel's name. Pick one with `python -m agent names`
-  handle: ""                         # your own handle once created, e.g. "@yourchannel" (optional)
+  name: "Ariyamo Science"            # അറിയാമോ സയൻസ് ("Did you know? Science")
+  handle: "@ariyamoscience"          # claim this handle when you create the channel
   language: ml                       # spoken language of the narration (Malayalam)
   subtitle_language: en              # captions / burned subtitles / on-screen text
   metadata_language: en              # titles, descriptions, tags
