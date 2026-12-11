@@ -1,6 +1,7 @@
 # Malayalam science channel agent
 
-An autonomous production agent for your own faceless, cinematic science channel, narrated in
+An autonomous production agent for your own faceless, cinematic channel of surprising true stories and
+facts, from Kerala and around the world, narrated in
 **Malayalam** with **English subtitles**. It studies a successful reference channel
 (@untoldsciencelab) to learn what works, then makes original videos under your own name and
 brand. It picks topics, writes retention-optimised scripts, fact-checks them, narrates in
@@ -42,6 +43,26 @@ ideas (Gemini + Google Search) ─► script + shot list (Gemini) ─► fact-ch
   the profile is told to give your channel a different colour palette.
 
 Until you run `analyze`, a starter profile is used (`agent/default_profile.json`).
+
+## What the channel covers
+
+Set the topic mix in `config.yaml` → `content.pillars`; the weight is each topic's share of videos:
+
+| Pillar | Weight |
+|---|---|
+| Kerala stories and facts: history, places, nature, wildlife, traditions and the science behind them | 3 |
+| World mysteries and history | 2 |
+| Nature and animals, in Kerala and worldwide | 2 |
+| Human body and mind | 1.5 |
+| Space and physics | 1.5 |
+| Science of everyday life | 1 |
+
+Before each video the agent picks whichever topic is furthest below its share of the last 12
+videos, never the same one twice in a row. It then brainstorms topics within it, grounded in
+the last month's news through Google Search. Space and science stories mostly use the 3D scenes.
+Kerala, history, places and animals mostly use cinematic Gemini images with slow camera moves,
+mixed with timelines, number cards and chapter cards. The fact-checker keeps legend separate
+from documented fact and checks scripts stay respectful of every community.
 
 ## Language: Malayalam narration, English subtitles
 

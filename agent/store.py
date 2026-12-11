@@ -13,14 +13,16 @@ _db.executescript("""
 CREATE TABLE IF NOT EXISTS videos (
   id TEXT PRIMARY KEY, kind TEXT, parent TEXT, topic TEXT, title TEXT, dir TEXT,
   status TEXT,            -- scripted | rendered | approved | uploaded | failed
-  publish_at TEXT, youtube_id TEXT, created TEXT, error TEXT, commented INTEGER DEFAULT 0);
+  publish_at TEXT, youtube_id TEXT, created TEXT, error TEXT, commented INTEGER DEFAULT 0, pillar TEXT);
 CREATE TABLE IF NOT EXISTS metrics (youtube_id TEXT, fetched TEXT, data TEXT);
 """)
+if "pillar" not in [r[1] for r in _db.execute("PRAGMA table_info(videos)")]:
+    _db.execute("ALTER TABLE videos ADD COLUMN pillar TEXT")
 
 
-def add(id, kind, topic, dir, parent=None, title=None):
-    _db.execute("INSERT OR REPLACE INTO videos (id,kind,parent,topic,title,dir,status,created) VALUES (?,?,?,?,?,?,?,?)",
-                (id, kind, parent, topic, title, str(dir), "scripted", datetime.now().isoformat()))
+def add(id, kind, topic, dir, parent=None, title=None, pillar=None):
+    _db.execute("INSERT OR REPLACE INTO videos (id,kind,parent,topic,title,dir,status,created,pillar) VALUES (?,?,?,?,?,?,?,?,?)",
+                (id, kind, parent, topic, title, str(dir), "scripted", datetime.now().isoformat(), pillar))
     _db.commit()
 
 
@@ -41,6 +43,11 @@ def list_(status=None, kind=None):
     if kind:
         q += " AND kind=?"; a.append(kind)
     return [dict(r) for r in _db.execute(q + " ORDER BY created", a)]
+
+
+def recent_pillars(n=12):
+    return [r[0] for r in _db.execute(
+        "SELECT pillar FROM videos WHERE pillar IS NOT NULL AND status != 'failed' ORDER BY created DESC LIMIT ?", (n,))]
 
 
 def past_topics(n=300):

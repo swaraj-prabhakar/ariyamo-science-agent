@@ -11,6 +11,30 @@ channel:
   audience_timezone: Asia/Kolkata    # Kerala; replaced by `analyze` once your own channel has analytics
   made_for_kids: false
 
+# What the channel covers. Weights set the share of videos; the agent rotates
+# through them so no single topic (e.g. space) dominates. Edit freely.
+content:
+  pillars:
+    - name: Kerala stories and facts
+      weight: 3
+      about: "Kerala's surprising history, places, nature (Western Ghats, backwaters, monsoon), wildlife, traditions and the science behind them, inventions, records and local mysteries"
+    - name: World mysteries and history
+      weight: 2
+      about: "strange places, ancient civilisations, lost cities, unexplained events, bizarre true stories and inventions from around the world"
+    - name: Nature and animals
+      weight: 2
+      about: "astonishing animals, plants, oceans, weather and natural wonders, in Kerala and worldwide"
+    - name: Human body and mind
+      weight: 1.5
+      about: "bizarre biology, the brain, health myths vs facts, evolution leftovers"
+    - name: Space and physics
+      weight: 1.5
+      about: "black holes, planets, time, light, quantum weirdness"
+    - name: Science of everyday life
+      weight: 1
+      about: "the science behind food, technology, money, transport and daily habits"
+  recent_window: 12          # videos considered when balancing the mix
+
 # Channels the agent STUDIES for niche, formats, hooks, pacing and timing.
 # Their names, branding, scripts and titles are never reused.
 reference:

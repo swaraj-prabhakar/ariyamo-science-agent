@@ -60,7 +60,7 @@ def produce(kind: str = "long", topic: dict | None = None, parent: str | None = 
     vid = f"{datetime.now():%Y%m%d-%H%M%S}-{kind}-{_slug(topic.get('working_title') or topic['topic'])}"
     d = OUT / vid
     d.mkdir(parents=True)
-    store.add(vid, kind, topic["topic"], d, parent=parent)
+    store.add(vid, kind, topic["topic"], d, parent=parent, pillar=topic.get("pillar"))
     print(f"[{vid}] {topic.get('working_title') or topic['topic']}")
     try:
         script = scriptwriter.write_long(topic) if kind == "long" else scriptwriter.write_short(topic)
@@ -143,7 +143,8 @@ def produce(kind: str = "long", topic: dict | None = None, parent: str | None = 
         if kind == "long" and not parent:
             for angle in (script.get("short_angles") or [])[: cfg["production"]["shorts_per_long"]]:
                 try:
-                    produce("short", {"topic": f"{topic['topic']}: {angle}", "angle": angle, "working_title": angle}, parent=vid)
+                    produce("short", {"topic": f"{topic['topic']}: {angle}", "angle": angle, "working_title": angle,
+                                      "pillar": topic.get("pillar")}, parent=vid)
                 except Exception as e:
                     print(f"  short failed: {e}")
         return vid

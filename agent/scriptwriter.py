@@ -15,8 +15,9 @@ VISUALS = """Visual "type" values (all animated 3D, cinematic, dark background, 
 - comparison {label_a, label_b, ratio, color_a, color_b} (B is ratio x bigger than A; size/scale reveals)
 - timeline {events:[{label:"1905"},...]} (2-5 dated events)
 - particles {} (abstract backdrop; use with a "big" or "chapter" overlay)
-- image {image_prompt: "...", pan: in|out|left|right}  (AI-generated cinematic still; for things the 3D set
-  cannot show: historic scientists, labs, landscapes, creatures, spacecraft. Photoreal, dramatic lighting, no text.)
+- image {image_prompt: "...", pan: in|out|left|right}  (AI-generated cinematic still, animated with slow
+  camera moves; for places, landscapes, historic scenes, buildings, festivals, animals, plants, food, objects,
+  inventions, spacecraft. Photoreal, dramatic lighting, no text, no real identifiable people.)
 - blender {style} (optional photoreal hero planet shot; use at most once)
 Every visual may add "camera": dolly_in|push_out|orbit|drift|rise|static and an "overlay":
   {style: "label", text: "<=6 words"} | {style: "big", text: "13.8 BILLION", sub: "years"} |
@@ -36,7 +37,8 @@ Title formulas: {json.dumps(p['title_formulas'])}. Title rules: {p['title_rules'
 Best titles (style reference only): {json.dumps(p.get('example_titles', [])[:10])}
 Write narration for the ear: short sentences, concrete numbers, vivid analogies, second person.
 Science must be accurate and current; flag uncertainty honestly ("scientists think...").
-Never invent quotes, studies or numbers."""
+Never invent quotes, studies or numbers. For history, culture and local stories, separate documented fact
+from legend or folklore ("the legend says...") and stay respectful of every community and religion."""
 
 
 def write_long(topic: dict) -> dict:
@@ -54,7 +56,10 @@ Structure to follow: {json.dumps(p['long']['structure'])}
 
 Break the narration into SCENES of 1-3 sentences (15-30 words, about 6-12 seconds each). Each scene gets
 one visual. Change the visual type or camera on every scene; never the same type more than 2 scenes in a row.
-Use "image" for at most 30% of scenes. Start every chapter with a scene whose overlay style is "chapter".
+Pick visuals that fit the topic: space/physics/biology topics lean on the 3D scenes; Kerala, history, places,
+people, animals, nature and everyday-life topics lean on "image" scenes (up to 70%), mixed with timeline,
+comparison, big-number and chapter cards so the motion never stops. Write image prompts that are specific and
+authentic (real Kerala landscapes, architecture, dress and wildlife; no stereotypes, no real identifiable people). Start every chapter with a scene whose overlay style is "chapter".
 Use "big" overlays for the most striking numbers. The first scene is the cold-open hook: the strongest
 visual and the most shocking line. The final scene teases another video on the channel.
 
@@ -97,7 +102,8 @@ Return JSON: {{"titles": ["3 options, <=50 chars"], "description": "1-2 lines + 
 def factcheck(script: dict) -> dict:
     """Second pass: a strict science editor fixes errors and overclaims, keeps the style."""
     rev = llm.json_call(f"""You are a strict science fact-checker and editor. Review this video script JSON.
-Fix any factual error, outdated number, overclaim, invented study or misleading simplification, keeping
+Fix any factual error, outdated number, overclaim, invented study, misleading simplification, legend
+presented as fact, or anything disrespectful to a community or religion, keeping
 the tone, length and structure. Make sure titles and thumbnail text are paid off by the video (no
 misleading clickbait). Return the same JSON with corrections applied plus a key "factcheck_notes" (list of
 what you changed and why; empty if nothing).

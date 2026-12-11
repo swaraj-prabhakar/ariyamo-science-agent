@@ -1,14 +1,15 @@
 {
   "_note": "Starter profile for a Malayalam science channel, modelled on the reference channel's niche (inferred from its name only). Run `python -m agent analyze` to replace it with one built from the channel's real uploads, stats and transcripts.",
   "source": "default",
-  "niche": "Faceless cinematic science explainers about little-known, mind-bending facts: space, physics, the human body, Earth's mysteries and forgotten experiments.",
+  "niche": "Faceless, cinematic Malayalam videos of surprising true stories and facts: Kerala's history, places, nature and traditions; world mysteries and history; astonishing animals and nature; the human body; space; and the science of everyday life.",
   "audience": "Curious 16-40 year old Malayalis in Kerala and the Gulf (UAE, Saudi, Qatar, Oman), who watch science shorts and documentary-style long videos. Narration is in Malayalam with English subtitles.",
   "content_pillars": [
-    "Space and cosmology mysteries (black holes, dark matter, strange planets, the edge of the universe)",
-    "Physics that breaks intuition (quantum weirdness, time, light, relativity)",
-    "The human body and brain (bizarre biology, evolution leftovers, consciousness)",
-    "Earth's hidden stories (deep ocean, extinctions, ancient climate, geology)",
-    "Forgotten or strange experiments and discoveries in the history of science"
+    "Kerala stories and facts (history, places, nature, wildlife, traditions and the science behind them)",
+    "World mysteries and history (strange places, ancient civilisations, bizarre true stories)",
+    "Nature and animals (Kerala and worldwide)",
+    "Human body and mind",
+    "Space and physics",
+    "Science of everyday life"
   ],
   "tone": "Calm, intriguing, slightly mysterious documentary narration. Awe over hype. Clear analogies, no jargon without an instant explanation. Never clickbait that the video does not pay off.",
   "narrator": "Single unseen narrator, deep and warm, second person ('you') used often to put the viewer inside the scenario.",
@@ -18,7 +19,8 @@
     "Put the viewer in a scenario: 'If you fell into ___, the last thing you'd see is ___.'",
     "Countdown/stakes: 'In ___ years, ___ will happen. Scientists only found out in ___.'",
     "Contradiction: 'Everything you were taught about ___ is slightly wrong.'",
-    "Mystery with a number: '___ has been sending the same signal for ___ years. Nobody knows why.'"
+    "Mystery with a number: '___ has been sending the same signal for ___ years. Nobody knows why.'",
+    "Local surprise: 'Kerala-il ___ undu ennu ningalkku ariyamo?' (Did you know Kerala has ___?)"
   ],
   "title_formulas": [
     "What Happens If You ___?",
@@ -26,13 +28,20 @@
     "The ___ Scientists Can't Explain",
     "This Is What ___ Really Looks Like",
     "___ Is Stranger Than You Think",
-    "The Hidden Story of ___"
+    "The Hidden Story of ___",
+    "The Kerala ___ Nobody Talks About",
+    "Why ___ Only Happens in Kerala",
+    "The Strangest ___ in the World"
   ],
   "title_rules": "40-60 characters, curiosity gap, one concrete noun, no ALL CAPS except one emphasis word, no emojis on long videos. Shorts titles 30-50 chars plus 2-3 hashtags in description.",
   "thumbnail_rules": {
-    "style": "One dramatic glowing subject on a near-black background (space, cosmic or microscopic), high contrast, cinematic rim light, slight bloom.",
+    "style": "One dramatic subject (a place, animal, object or cosmic scene) with cinematic lighting and high contrast; darker edges for text.",
     "text": "2-4 words max, huge condensed bold font (Anton), white with one word in accent color, never repeating the title.",
-    "colors": ["#3ee0ff", "#ffb13b", "#ff3d5a"],
+    "colors": [
+      "#3ee0ff",
+      "#ffb13b",
+      "#ff3d5a"
+    ],
     "composition": "Subject on the right two thirds, text on the left third, readable at 160px wide."
   },
   "long": {
@@ -63,8 +72,15 @@
     "Chapter cards that read like questions",
     "End on a payoff plus a teaser, never 'thanks for watching'"
   ],
-  "brand": { "accent": "#3ee0ff", "accent2": "#ffb13b", "background": "#05070d" },
-  "cadence": { "long_per_week": 2, "shorts_per_day": 1 },
+  "brand": {
+    "accent": "#3ee0ff",
+    "accent2": "#ffb13b",
+    "background": "#05070d"
+  },
+  "cadence": {
+    "long_per_week": 2,
+    "shorts_per_day": 1
+  },
   "example_titles": [],
   "top_hooks": []
 }

@@ -44,3 +44,15 @@ def test_translated_subtitles_stay_inside_their_scene(tmp_path):
     ass = captions.ass_karaoke(scenes, [3.0, 2.0], tmp_path / "c.ass", 1080, 1920).read_text()
     assert "SEVEN EIGHT." in ass and "\\c&H" not in ass  # English shown, no per-word highlight
     assert "ഒന്ന്" not in captions.srt(scenes, [3.0, 2.0], tmp_path / "c.srt").read_text()
+
+
+def test_pillar_rotation_follows_weights(monkeypatch):
+    from agent import ideas, store
+    history = []
+    monkeypatch.setattr(store, "recent_pillars", lambda n=12: list(reversed(history))[:n])
+    for _ in range(46):
+        history.append(ideas.next_pillar()["name"])
+    counts = {p["name"]: history.count(p["name"]) for p in ideas.pillars()}
+    assert counts["Kerala stories and facts"] > counts["Space and physics"] > counts["Science of everyday life"] - 1
+    assert counts["Space and physics"] <= 46 * 0.2  # space is one topic among many
+    assert all(a != b for a, b in zip(history, history[1:]))  # no back-to-back repeats

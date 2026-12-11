@@ -134,7 +134,9 @@ Return JSON with exactly the keys of this template (replace every value with wha
 keep lists rich and specific; numbers must come from the data):
 {json.dumps({k: v for k, v in default.items() if not k.startswith('_')}, indent=1)}
 
-Rules: "source" = "analysis". "long.target_minutes" = typical duration of TOP-performing long videos.
+Rules: "source" = "analysis". "content_pillars" = exactly these (the owner chose a broader mix than the
+reference): {json.dumps([x["name"] + ": " + x["about"] for x in cfg.get("content", {}).get("pillars", [])])}.
+"niche" and "audience" describe a Malayalam channel (Kerala + Gulf viewers) covering that mix. "long.target_minutes" = typical duration of TOP-performing long videos.
 "short.target_seconds" likewise for shorts. "cadence" from recent upload frequency (keep or slightly raise it).
 "example_titles" = 10 of the reference's best titles (style reference only, never reused). "top_hooks" =
 the 6 best opening lines from the transcripts (style reference only). "thumbnail_rules" = what makes the attached
