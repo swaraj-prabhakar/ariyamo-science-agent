@@ -85,7 +85,7 @@ def produce(kind: str = "long", topic: dict | None = None, parent: str | None = 
                           "fov": 55 if vertical else 45})
         if kind == "long":  # end-screen backdrop (add end-screen elements in Studio)
             specs.append({"type": "particles", "params": {}, "duration": ENDSCREEN_SECONDS, "seed": seed,
-                          "overlay": {"style": "big", "text": "WATCH NEXT", "sub": cfg["channel"]["name"]}, "accent": brand.get("accent")})
+                          "overlay": {"style": "big", "text": "WATCH NEXT", "sub": cfg["channel"].get("name") or ""}, "accent": brand.get("accent")})
         total = total_voice + (ENDSCREEN_SECONDS if kind == "long" else 0)
 
         print(f"  rendering {len(specs)} shots, {total:.0f}s at {W}x{H}")
@@ -189,7 +189,7 @@ def upload(vid: str) -> str:
         except Exception as e:
             print(f"  thumbnail: {e} (custom thumbnails need a phone-verified channel)")
     try:
-        youtube.upload_captions(yid, d / "captions.srt", cfg["channel"]["language"])
+        youtube.upload_captions(yid, d / "captions.srt", cfg["channel"].get("subtitle_language", "en"))
     except Exception as e:
         print(f"  captions: {e}")
     if cfg["publishing"].get("default_playlist"):

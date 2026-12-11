@@ -32,3 +32,15 @@ def test_slots_spaced_and_in_future():
     assert all((b - a).total_seconds() >= 2.5 * 86400 for a, b in zip(longs, longs[1:]))
     shorts = scheduler.next_slots("short", 4, start=start)
     assert all(11 <= s.hour <= 21 for s in shorts)
+
+
+def test_translated_subtitles_stay_inside_their_scene(tmp_path):
+    scenes = [{"narration": "ഒന്ന് രണ്ട്", "subtitle": "One two three four five six."},
+              {"narration": "മൂന്ന്", "subtitle": "Seven eight."}]
+    assert captions.translated(scenes)
+    ch = captions.chunks(scenes, [3.0, 2.0], max_words=4)
+    assert [c[2] for c in ch] == ["One two three four", "five six.", "Seven eight."]
+    assert ch[1][1] <= 3.0 and ch[2][0] >= 3.0  # no chunk crosses the scene cut
+    ass = captions.ass_karaoke(scenes, [3.0, 2.0], tmp_path / "c.ass", 1080, 1920).read_text()
+    assert "SEVEN EIGHT." in ass and "\\c&H" not in ass  # English shown, no per-word highlight
+    assert "ഒന്ന്" not in captions.srt(scenes, [3.0, 2.0], tmp_path / "c.srt").read_text()

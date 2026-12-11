@@ -1,10 +1,12 @@
-# Untold Science Lab: YouTube channel agent
+# Malayalam science channel agent
 
-An autonomous production agent for a faceless, cinematic science channel. It studies the
-channel, picks topics, writes retention-optimised scripts, fact-checks them, narrates with
-Gemini TTS, renders original 3D visuals with three.js (and optionally headless Blender),
-scores music, mixes, captions, makes thumbnails and branding, and uploads everything on a
-schedule at the best publish times.
+An autonomous production agent for your own faceless, cinematic science channel, narrated in
+**Malayalam** with **English subtitles**. It studies a successful reference channel
+(@untoldsciencelab) to learn what works, then makes original videos under your own name and
+brand. It picks topics, writes retention-optimised scripts, fact-checks them, narrates in
+Malayalam with Gemini TTS, renders original 3D visuals with three.js (and optionally headless
+Blender), scores music, mixes, subtitles, makes thumbnails and branding, and uploads everything
+on a schedule at the best publish times.
 
 ```
 analyze ─► channel_profile.json ─┐
@@ -26,18 +28,41 @@ ideas (Gemini + Google Search) ─► script + shot list (Gemini) ─► fact-ch
               maintain: engagement comment after publish, analytics ─► monthly re-analysis
 ```
 
-## What "cloning the channel" means here
+## Your channel vs the reference channel
 
-`python -m agent analyze` pulls every upload of `@untoldsciencelab` (titles, durations,
-views, publish times), reads the opening lines of the top videos' transcripts, shows the top
-thumbnails to Gemini, and writes `data/channel_profile.json` plus a readable
-`data/analysis_report.md`. That profile drives everything: niche, content pillars,
-narration tone, hook and title formulas, long/short target lengths, thumbnail rules, brand
-colours, cadence and which publish days and hours have done best.
+- **Your channel** (`config.yaml` → `channel:`) has its own name, handle, logo, banner, colours,
+  tagline and narrator. Run `python -m agent names` for original name ideas. It checks each one
+  against the reference and against existing YouTube channels. `branding` refuses to run without
+  a name, or with a name that echoes the reference ("Untold …").
+- **The reference** (`reference.channels`, default `@untoldsciencelab`; add more if you like) is
+  studied only. `python -m agent analyze` pulls its uploads (titles, durations, views), reads the
+  opening lines of its top transcripts and looks at its best thumbnails. It writes
+  `data/channel_profile.json` with the niche, formats, hook and title formulas, target lengths
+  and thumbnail rules. Its name, branding, scripts, titles and thumbnails are never reused, and
+  the profile is told to give your channel a different colour palette.
 
-The agent learns the channel's formulas but writes **original** scripts and visuals. It
-never reuses the channel's own scripts, footage or titles. Until you run `analyze`, a starter
-profile inferred from the channel name is used (`agent/default_profile.json`).
+Until you run `analyze`, a starter profile is used (`agent/default_profile.json`).
+
+## Language: Malayalam narration, English subtitles
+
+Set in `config.yaml` → `channel:` (`language: ml`, `subtitle_language: en`, `metadata_language: en`).
+
+1. The script is written and fact-checked in English, which becomes the subtitle text.
+2. Each scene is then rewritten as natural spoken Malayalam (`scriptwriter.localize`). It
+   sounds like a Kerala science YouTuber, not a literal translation. Common technical words
+   like "black hole" stay in English as people say them, and analogies may be swapped for Kerala
+   ones, in which case the English subtitle is updated to match.
+3. Gemini TTS reads the Malayalam (voice and style under `models:`). Listen to the first few
+   videos. If the Malayalam pronunciation isn't good enough, try another `voice` or `tts` model
+   in `config.yaml`.
+4. English subtitles are timed to each Malayalam line and never run into the next scene.
+   Long videos get an uploaded English caption track. Shorts get big burned-in English phrases.
+   Uploads are tagged with Malayalam audio and English metadata.
+5. On-screen labels, chapter cards and thumbnails are in English.
+
+The schedule uses India time (`Asia/Kolkata`), aimed just before the Kerala/Gulf evening peak.
+The reference channel's publish times are ignored because its audience is elsewhere
+(`schedule.use_reference_timing`).
 
 ## Setup
 
@@ -62,8 +87,9 @@ cp .env.example .env                      # fill in the keys below
 ## Daily use
 
 ```bash
-python -m agent analyze                 # learn the channel (re-run monthly; autopilot does it)
-python -m agent branding                # logo, banner, watermark, About text -> output/branding
+python -m agent names                   # original name ideas for YOUR channel -> set channel.name
+python -m agent analyze                 # study the reference channel (re-run monthly; autopilot does it)
+python -m agent branding                # your logo, banner, watermark, About text -> output/branding
 python -m agent branding --upload       # push banner + About text to the channel
 python -m agent ideas                   # see the topic shortlist
 python -m agent make long               # one long video + 3 spin-off Shorts

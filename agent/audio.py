@@ -39,7 +39,7 @@ def narrate(scenes: list[dict], out_dir: Path, pad: float = 0.22) -> list[float]
         if not final.exists():
             raw = out_dir / f"raw_{i:03d}.wav"
             if llm.offline():  # silent placeholder at narration pace
-                secs = max(1.2, len(sc["narration"].split()) / 2.6)
+                secs = max(1.2, len((sc.get("subtitle") or sc["narration"]).split()) / 2.6)
                 _ff("-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", f"{secs:.2f}", raw)
             else:
                 _pcm_to_wav(llm.speech(sc["narration"]), raw)

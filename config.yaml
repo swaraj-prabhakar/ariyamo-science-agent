@@ -1,12 +1,20 @@
 # ---------------------------------------------------------------------------
 # YouTube channel agent configuration
 # ---------------------------------------------------------------------------
+# YOUR channel. Its own name, handle and look: nothing here is copied from the reference.
 channel:
-  handle: "@untoldsciencelab"        # channel whose style is analysed (yours)
-  name: "Untold Science Lab"
-  language: en
-  audience_timezone: America/New_York  # replaced by `analyze` if analytics access is granted
+  name: ""                           # your channel's name. Pick one with `python -m agent names`
+  handle: ""                         # your own handle once created, e.g. "@yourchannel" (optional)
+  language: ml                       # spoken language of the narration (Malayalam)
+  subtitle_language: en              # captions / burned subtitles / on-screen text
+  metadata_language: en              # titles, descriptions, tags
+  audience_timezone: Asia/Kolkata    # Kerala; replaced by `analyze` once your own channel has analytics
   made_for_kids: false
+
+# Channels the agent STUDIES for niche, formats, hooks, pacing and timing.
+# Their names, branding, scripts and titles are never reused.
+reference:
+  channels: ["@untoldsciencelab"]
 
 # Google AI Studio (Gemini API). Model names change often; check
 # https://aistudio.google.com for the current ones and edit here.
@@ -17,8 +25,9 @@ models:
   image: gemini-2.5-flash-image     # thumbnail art + "image" scenes
   voice: Charon                     # Gemini prebuilt voice (Charon/Fenrir/Orus = deep documentary)
   voice_style: >-
-    Narrate like a calm, intriguing science documentary host. Low, warm, slightly
-    mysterious. Lean into the reveal moments, pause briefly before surprising facts.
+    Speak in natural, conversational Malayalam with a Kerala accent, like a calm,
+    intriguing science documentary host. Low, warm, slightly mysterious. Lean into
+    the reveal moments, pause briefly before surprising facts.
 
 production:
   long:
@@ -50,8 +59,13 @@ schedule:
   long_per_week: 2
   shorts_per_day: 1
   # Fallback posting windows (audience local time) if analysis has no signal.
-  long_windows: [["Thu", 15], ["Sat", 11], ["Sun", 14]]
-  short_windows: [12, 19]
+  # Audience-local (IST) windows: just before the Kerala/Gulf evening peak, weekend late mornings.
+  long_windows: [["Thu", 18], ["Sat", 17], ["Sun", 11]]
+  long_prime_hours: [17, 20]
+  short_windows: [13, 20]
+  # The reference channel's audience lives in other time zones, so its publish-time
+  # data is ignored unless you turn this on.
+  use_reference_timing: false
   min_hours_between_posts: 6
 
 publishing:

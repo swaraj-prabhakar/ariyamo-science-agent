@@ -1,13 +1,13 @@
 {
-  "_note": "Starter profile, inferred from the channel name only. Run `python -m agent analyze` to replace it with one built from the channel's real uploads, stats and transcripts.",
+  "_note": "Starter profile for a Malayalam science channel, modelled on the reference channel's niche (inferred from its name only). Run `python -m agent analyze` to replace it with one built from the channel's real uploads, stats and transcripts.",
   "source": "default",
   "niche": "Faceless cinematic science explainers about little-known, mind-bending facts: space, physics, the human body, Earth's mysteries and forgotten experiments.",
-  "audience": "Curious 16-40 year olds, mostly English-speaking (US, UK, India, Canada, Australia), who watch science shorts and documentary-style long videos.",
+  "audience": "Curious 16-40 year old Malayalis in Kerala and the Gulf (UAE, Saudi, Qatar, Oman), who watch science shorts and documentary-style long videos. Narration is in Malayalam with English subtitles.",
   "content_pillars": [
     "Space and cosmology mysteries (black holes, dark matter, strange planets, the edge of the universe)",
     "Physics that breaks intuition (quantum weirdness, time, light, relativity)",
     "The human body and brain (bizarre biology, evolution leftovers, consciousness)",
-    "Earth's untold stories (deep ocean, extinctions, ancient climate, geology)",
+    "Earth's hidden stories (deep ocean, extinctions, ancient climate, geology)",
     "Forgotten or strange experiments and discoveries in the history of science"
   ],
   "tone": "Calm, intriguing, slightly mysterious documentary narration. Awe over hype. Clear analogies, no jargon without an instant explanation. Never clickbait that the video does not pay off.",
@@ -26,7 +26,7 @@
     "The ___ Scientists Can't Explain",
     "This Is What ___ Really Looks Like",
     "___ Is Stranger Than You Think",
-    "The Untold Story of ___"
+    "The Hidden Story of ___"
   ],
   "title_rules": "40-60 characters, curiosity gap, one concrete noun, no ALL CAPS except one emphasis word, no emojis on long videos. Shorts titles 30-50 chars plus 2-3 hashtags in description.",
   "thumbnail_rules": {

@@ -79,12 +79,20 @@ def _thumbs(top, n=6):
     return imgs
 
 
-def run(handle: str | None = None, max_videos: int = 400) -> dict:
-    handle = handle or cfg["channel"]["handle"]
-    print(f"analysing {handle} ...")
-    ch = youtube.channel_by_handle(handle)
-    videos = youtube.channel_videos(ch, limit=max_videos)
-    print(f"  {len(videos)} uploads")
+def run(handles: list[str] | None = None, max_videos: int = 400) -> dict:
+    """Study the reference channel(s); the profile is written for YOUR channel."""
+    handles = handles or cfg.get("reference", {}).get("channels") or []
+    if not handles:
+        raise RuntimeError("add reference channels under reference.channels in config.yaml")
+    chans, videos = [], []
+    for h in handles:
+        print(f"analysing reference {h} ...")
+        ch = youtube.channel_by_handle(h)
+        vids = youtube.channel_videos(ch, limit=max_videos)
+        print(f"  {len(vids)} uploads")
+        chans.append(ch)
+        videos += vids
+    ch = chans[0]
 
     tz = cfg["channel"].get("audience_timezone", "America/New_York")
     try:  # own channel with OAuth: use real audience geography
@@ -105,19 +113,22 @@ def run(handle: str | None = None, max_videos: int = 400) -> dict:
     if s.get("long", {}).get("top"):
         sample = (youtube.transcript(s["long"]["top"][0]["id"]) or "")[:7000]
 
-    raw = {"channel": {"title": ch["snippet"]["title"], "description": ch["snippet"].get("description", ""),
-                       "subscribers": ch["statistics"].get("subscriberCount"), "views": ch["statistics"].get("viewCount"),
-                       "videos": ch["statistics"].get("videoCount"), "keywords": ch.get("brandingSettings", {}).get("channel", {}).get("keywords")},
+    raw = {"reference_channels": [{"title": c["snippet"]["title"], "description": c["snippet"].get("description", ""),
+                                   "subscribers": c["statistics"].get("subscriberCount"), "views": c["statistics"].get("viewCount"),
+                                   "videos": c["statistics"].get("videoCount")} for c in chans],
            "audience_timezone": tz, "top_countries": countries, "stats": s, "hooks_of_top_videos": hooks,
            "analysed_at": datetime.now().isoformat()}
     (DATA / "channel_analysis.json").write_text(json.dumps(raw, indent=2))
 
     thumbs = _thumbs(s.get("long", {}).get("top", []))
     default = json.loads((ROOT / "agent/default_profile.json").read_text())
-    prompt = f"""You are a YouTube strategist. Below is hard data about a faceless science channel.
-Write the channel's STYLE PROFILE so an automated production agent can make new, ORIGINAL videos
-in the same niche, tone, format and quality level that has made this channel grow. Learn the formulas,
-do not copy specific videos, scripts or titles.
+    own = cfg["channel"].get("name") or "a new channel (name not chosen yet)"
+    prompt = f"""You are a YouTube strategist. Below is hard data about successful REFERENCE channel(s) in a
+niche. Write the STYLE PROFILE for a DIFFERENT, independent channel, "{own}", so an automated agent can make
+new, ORIGINAL videos in the same niche at the same quality, using the formats, hooks, pacing and timing that
+made the reference grow. Learn the formulas; never reuse the reference channel's name, catchphrases,
+recurring series names, branding, scripts, titles or thumbnails. Where the template mentions the channel's
+own identity (narrator, brand colours, tone), make it distinct from the reference.
 
 Return JSON with exactly the keys of this template (replace every value with what the data shows;
 keep lists rich and specific; numbers must come from the data):
@@ -125,9 +136,10 @@ keep lists rich and specific; numbers must come from the data):
 
 Rules: "source" = "analysis". "long.target_minutes" = typical duration of TOP-performing long videos.
 "short.target_seconds" likewise for shorts. "cadence" from recent upload frequency (keep or slightly raise it).
-"example_titles" = 10 of the channel's best titles (for style reference only). "top_hooks" = the 6 best
-opening lines from the transcripts. "thumbnail_rules" from the attached thumbnails of the top videos.
-"brand" colours from those thumbnails.
+"example_titles" = 10 of the reference's best titles (style reference only, never reused). "top_hooks" =
+the 6 best opening lines from the transcripts (style reference only). "thumbnail_rules" = what makes the attached
+top thumbnails work (contrast, text size, composition), not their exact look. "brand" = a palette for "{own}"
+that is clearly different from the reference thumbnails' colours.
 
 CHANNEL DATA:
 {json.dumps(raw, indent=1)[:60000]}
@@ -145,9 +157,9 @@ FULL TRANSCRIPT OF THE BEST LONG VIDEO (style/pacing reference):
 
 
 def _report(raw, prof):
-    L = [f"# Channel analysis: {raw['channel']['title']}", "",
-         f"Subscribers {raw['channel']['subscribers']} · total views {raw['channel']['views']} · videos {raw['channel']['videos']}",
-         f"Audience timezone used: {raw['audience_timezone']}", ""]
+    L = ["# Reference channel analysis", ""]
+    L += [f"- {c['title']}: {c['subscribers']} subscribers · {c['views']} views · {c['videos']} videos" for c in raw["reference_channels"]]
+    L += ["", f"Audience timezone used: {raw['audience_timezone']}", ""]
     for kind, s in raw["stats"].items():
         L += [f"## {kind.title()} videos ({s['count']})",
               f"- median views {s['median_views']:,}, best {s['max_views']:,}",

@@ -36,10 +36,12 @@ def _score(kind, dt):
     sc = cfg["schedule"]
     if kind == "long":
         prior = 1.0 if any(DAYS[dt.weekday()] == d and dt.hour == h for d, h in sc["long_windows"]) else 0.0
-        prior += 0.4 if 14 <= dt.hour <= 17 else 0.25 if dt.weekday() >= 5 and 10 <= dt.hour <= 13 else 0
+        lo, hi = sc.get("long_prime_hours", [17, 20])
+        prior += 0.4 if lo <= dt.hour <= hi else 0.25 if dt.weekday() >= 5 and 10 <= dt.hour <= 13 else 0
     else:
         prior = 1.0 if dt.hour in sc["short_windows"] else 0.4 if 11 <= dt.hour <= 21 else 0
-    return prior + 0.8 * _lift(kind, dt.weekday(), dt.hour)
+    lift = _lift(kind, dt.weekday(), dt.hour) if sc.get("use_reference_timing") else 0.0
+    return prior + 0.8 * lift
 
 
 def next_slots(kind: str, n: int = 1, start: datetime | None = None, horizon_days: int = 21) -> list[datetime]:

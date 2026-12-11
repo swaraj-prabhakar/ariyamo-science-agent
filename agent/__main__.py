@@ -1,6 +1,7 @@
 """CLI.   python -m agent <command>
 
-  analyze [--handle @x]        study the channel -> data/channel_profile.json
+  names                        suggest original names for your channel
+  analyze [--handle @x ...]    study reference channel(s) -> data/channel_profile.json
   auth                         one-time OAuth login for uploading
   branding [--upload]          logo, banner, watermark, About text
   ideas [--kind long|short]    show the topic shortlist
@@ -70,8 +71,9 @@ def autopilot(days: int):
 def main():
     ap = argparse.ArgumentParser(prog="agent", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    a = sub.add_parser("analyze"); a.add_argument("--handle"); a.add_argument("--max", type=int, default=400)
+    a = sub.add_parser("analyze"); a.add_argument("--handle", nargs="*"); a.add_argument("--max", type=int, default=400)
     sub.add_parser("auth")
+    sub.add_parser("names")
     b = sub.add_parser("branding"); b.add_argument("--upload", action="store_true")
     i = sub.add_parser("ideas"); i.add_argument("--kind", default="long")
     m = sub.add_parser("make"); m.add_argument("kind", choices=["long", "short"]); m.add_argument("--topic"); m.add_argument("--angle", default="")
@@ -86,6 +88,11 @@ def main():
     if args.cmd == "analyze":
         from . import analyze
         analyze.run(args.handle, args.max)
+    elif args.cmd == "names":
+        from . import branding
+        for n in branding.suggest_names():
+            print(f"{n['name']:28} {n.get('why', '')}" + (f"   ⚠ {n['clash']}" if n.get("clash") else ""))
+        print('\nput your choice in config.yaml -> channel.name, then run: python -m agent branding')
     elif args.cmd == "auth":
         from . import youtube
         youtube.oauth_credentials(interactive=True)

@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from . import llm
-from .config import FONT_BOLD, FONT_DISPLAY, OUT, cfg, profile
+from .config import DATA, FONT_BOLD, FONT_DISPLAY, OUT, cfg, profile
 from .render import still
 
 
@@ -24,16 +24,73 @@ def _text_center(im, text, font, y, fill="#fff", glow=None, stroke=0):
     d.text((x, y), text, font=font, fill=fill, stroke_width=stroke, stroke_fill="#000")
 
 
+def _reference_names() -> list[str]:
+    refs = [h.lstrip("@").lower() for h in cfg.get("reference", {}).get("channels", [])]
+    try:
+        refs += [c["title"].lower() for c in json.loads((DATA / "channel_analysis.json").read_text())["reference_channels"]]
+    except Exception:
+        pass
+    return refs
+
+
+def _too_close(name: str) -> str | None:
+    """Flag names that echo a reference channel (shared distinctive words or near-identical)."""
+    n = "".join(c for c in name.lower() if c.isalnum())
+    words = {w for w in name.lower().replace("-", " ").split() if len(w) > 3}
+    for r in _reference_names():
+        rn = "".join(c for c in r if c.isalnum())
+        rw = {w for w in r.replace("-", " ").split() if len(w) > 3}
+        if n == rn or (len(n) > 5 and (n in rn or rn in n)):
+            return f"too close to reference '{r}'"
+        common = {"science", "space", "facts", "channel", "official", "the", "with", "from"}
+        shared = {w for w in words - common if w in rw or w in rn}
+        if shared:
+            return f"shares '{', '.join(sorted(shared))}' with reference '{r}'"
+    return None
+
+
+def suggest_names(n: int = 12) -> list[dict]:
+    p = profile()
+    avoid = _reference_names()
+    if llm.offline():
+        names = [{"name": x, "why": "offline example"} for x in
+                 ("Cosmic Margin", "Deep Field Notes", "The Strange Orbit", "Quiet Quasar", "Halfway to Infinity")]
+    else:
+        names = llm.json_call(f"""Suggest {n} original YouTube channel names for this channel:
+{json.dumps({k: p.get(k) for k in ('niche', 'audience', 'tone', 'content_pillars')})}
+Rules: 2-3 words, memorable, easy to say and spell, works as a @handle, not generic ("Science Facts"),
+and clearly different from these existing channels (no shared distinctive words): {avoid}.
+Return JSON: {{"names": [{{"name": "...", "why": "one line"}}]}}""", fast=True, temperature=1.1)["names"]
+    for x in names:
+        x["clash"] = _too_close(x["name"])
+        if not x["clash"] and not llm.offline():
+            try:  # does a channel with this exact name already exist?
+                from . import youtube
+                r = youtube.yt().search().list(part="snippet", q=x["name"], type="channel", maxResults=3).execute()
+                hit = [i["snippet"]["title"] for i in r.get("items", []) if i["snippet"]["title"].lower() == x["name"].lower()]
+                if hit:
+                    x["clash"] = "a channel with this exact name exists"
+            except Exception:
+                pass
+    return names
+
+
 def run() -> Path:
     out = OUT / "branding"
     out.mkdir(parents=True, exist_ok=True)
     p = profile()
-    name = cfg["channel"]["name"]
+    name = (cfg["channel"].get("name") or "").strip()
+    if not name:
+        raise SystemExit("Set your own channel name in config.yaml -> channel.name first "
+                         "(ideas: python -m agent names).")
+    clash = _too_close(name)
+    if clash:
+        raise SystemExit(f'"{name}" is {clash}. Pick a distinct name for your channel.')
     acc = p.get("brand", {}).get("accent", "#3ee0ff")
 
     # copy
     if llm.offline():
-        copy = {"tagline": "The science they never told you.", "description": p["niche"], "keywords": "science space physics biology mysteries",
+        copy = {"tagline": "Curiosity, rendered.", "description": p["niche"], "keywords": "science space physics biology mysteries",
                 "trailer_script": "", "about_links": []}
     else:
         copy = llm.json_call(f"""Write YouTube channel branding copy for "{name}".

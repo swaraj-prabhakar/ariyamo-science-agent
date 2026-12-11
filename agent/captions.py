@@ -7,10 +7,19 @@ import re
 from pathlib import Path
 
 
+def text_of(sc) -> str:
+    """Subtitle text for a scene: the English line when narration is translated."""
+    return sc.get("subtitle") or sc["narration"]
+
+
+def translated(scenes) -> bool:
+    return any(sc.get("subtitle") for sc in scenes)
+
+
 def words_timed(scenes, durs, pad=0.22):
     out, t = [], 0.0
     for sc, d in zip(scenes, durs):
-        ws = sc["narration"].split()
+        ws = text_of(sc).split()
         speak = max(0.3, d - pad)
         weights = [len(re.sub(r"\W", "", w)) + 2 + (4 if w[-1:] in ".,;:?!" else 0) for w in ws]
         tot = sum(weights) or 1
@@ -28,23 +37,38 @@ def _ts(t, srt=True):
     return f"{h:02d}:{m:02d}:{s:06.3f}".replace(".", ",") if srt else f"{h}:{m:02d}:{s:05.2f}"
 
 
+def chunks(scenes, durs, max_words=8, pad=0.22):
+    """(start, end, text) caption chunks that never cross a scene boundary, so a
+    subtitle is always on screen while its own line is being spoken."""
+    out, t = [], 0.0
+    for sc, d in zip(scenes, durs):
+        ws = words_timed([sc], [d], pad)
+        i = 0
+        while i < len(ws):
+            chunk = ws[i:i + max_words]
+            for j, (_, _, w) in enumerate(chunk):  # break early at sentence ends / commas
+                if w[-1] in ".?!,;:" and j >= 1 and j < len(chunk) - 1 or (w[-1] in ".?!" and j >= 1):
+                    chunk = chunk[:j + 1]
+                    break
+            out.append((t + chunk[0][0], t + chunk[-1][1], " ".join(w for _, _, w in chunk)))
+            i += len(chunk)
+        t += d
+    return out
+
+
 def srt(scenes, durs, dest: Path, max_words=8):
-    ws, lines, i = words_timed(scenes, durs), [], 0
-    while i < len(ws):
-        chunk = ws[i:i + max_words]
-        # break early at sentence ends
-        for j, (_, _, w) in enumerate(chunk):
-            if w[-1] in ".?!" and j >= 2:
-                chunk = chunk[:j + 1]
-                break
-        lines.append((chunk[0][0], chunk[-1][1], " ".join(w for _, _, w in chunk)))
-        i += len(chunk)
+    lines = chunks(scenes, durs, max_words)
     dest.write_text("\n".join(f"{n}\n{_ts(a)} --> {_ts(b)}\n{txt}\n" for n, (a, b, txt) in enumerate(lines, 1)))
     return dest
 
 
 def ass_karaoke(scenes, durs, dest: Path, w: int, h: int, accent="#3ee0ff", per_line=3, font="Anton", size=None):
-    """Big centred word-by-word captions (Shorts style); the spoken word is highlighted."""
+    """Big centred captions (Shorts style). When narration is in the same language the
+    spoken word is highlighted; for translated subtitles (Malayalam audio, English text)
+    word order differs, so short phrases are shown whole instead."""
+    highlight = not translated(scenes)
+    if not highlight:
+        per_line = 4
     size = size or int(h * 0.055)
     a = accent.lstrip("#")
     acc = f"&H00{a[4:6]}{a[2:4]}{a[0:2]}&".upper()
@@ -63,6 +87,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     ws, ev = words_timed(scenes, durs), []
     ypos = int(h * 0.66)
+    if not highlight:
+        for a0, a1, txt in chunks(scenes, durs, per_line):
+            ev.append(f"Dialogue: 0,{_ts(a0, False)},{_ts(a1, False)},Cap,,0,0,0,,{{\\pos({w // 2},{ypos})\\fad(60,0)}}{txt.upper()}")
+        ws = []
     for i in range(0, len(ws), per_line):
         chunk = ws[i:i + per_line]
         for j, (a0, a1, _) in enumerate(chunk):

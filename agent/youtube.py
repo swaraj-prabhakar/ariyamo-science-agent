@@ -150,7 +150,8 @@ def upload_video(path: Path, meta: dict, publish_at: datetime | None) -> str:
     body = {
         "snippet": {"title": meta["title"][:100], "description": meta["description"][:5000],
                     "tags": meta.get("tags", [])[:30], "categoryId": pub.get("category_id", "28"),
-                    "defaultLanguage": cfg["channel"]["language"], "defaultAudioLanguage": cfg["channel"]["language"]},
+                    "defaultLanguage": cfg["channel"].get("metadata_language", "en"),
+                    "defaultAudioLanguage": cfg["channel"]["language"]},
         "status": status,
     }
     req = yt(oauth=True).videos().insert(part="snippet,status", body=body,
@@ -168,9 +169,9 @@ def set_thumbnail(video_id: str, path: Path):
     yt(oauth=True).thumbnails().set(videoId=video_id, media_body=MediaFileUpload(str(path))).execute()
 
 
-def upload_captions(video_id: str, srt: Path, lang: str = "en"):
+def upload_captions(video_id: str, srt: Path, lang: str = "en", name: str = "English"):
     from googleapiclient.http import MediaFileUpload
-    yt(oauth=True).captions().insert(part="snippet", body={"snippet": {"videoId": video_id, "language": lang, "name": "English"}},
+    yt(oauth=True).captions().insert(part="snippet", body={"snippet": {"videoId": video_id, "language": lang, "name": name}},
                                      media_body=MediaFileUpload(str(srt), mimetype="application/octet-stream")).execute()
 
 

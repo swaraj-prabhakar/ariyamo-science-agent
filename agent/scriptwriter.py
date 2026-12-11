@@ -72,7 +72,7 @@ Return JSON:
   "scenes": [{{"chapter": 0, "narration": "...", "visual": {{"type": "...", "params": {{}}, "camera": "...", "overlay": null}}}}],
   "short_angles": ["{cfg['production']['shorts_per_long']} self-contained short ideas spun off this topic"]}}"""
     s = llm.json_call(prompt, system=_system(p), temperature=0.85)
-    return factcheck(s)
+    return localize(factcheck(s))
 
 
 def write_short(topic: dict) -> dict:
@@ -91,7 +91,7 @@ Return JSON: {{"titles": ["3 options, <=50 chars"], "description": "1-2 lines + 
 "tags": [...], "thumbnail": {{"text": "2-3 WORDS", "accent_word": "...", "scene": {{"type": "...", "params": {{}}}}}},
 "scenes": [{{"narration": "...", "visual": {{...}}}}]}}"""
     s = llm.json_call(prompt, system=_system(p), temperature=0.9)
-    return factcheck(s)
+    return localize(factcheck(s))
 
 
 def factcheck(script: dict) -> dict:
@@ -104,6 +104,37 @@ what you changed and why; empty if nothing).
 {json.dumps(script)}""", temperature=0.2)
     if isinstance(rev, dict) and rev.get("scenes"):
         return rev
+    return script
+
+
+LANG_NAMES = {"ml": "Malayalam", "en": "English", "ta": "Tamil", "hi": "Hindi", "te": "Telugu", "kn": "Kannada"}
+
+
+def localize(script: dict) -> dict:
+    """Spoken language != subtitle language (e.g. Malayalam voice, English subtitles):
+    keep each English line as the scene's "subtitle" and write the spoken "narration"
+    in the target language, scene by scene so timing stays aligned."""
+    spoken = cfg["channel"].get("language", "en")
+    subs = cfg["channel"].get("subtitle_language", "en")
+    if spoken == subs or all(sc.get("subtitle") for sc in script["scenes"]):
+        return script
+    lang = LANG_NAMES.get(spoken, spoken)
+    lines = [{"i": i, "en": sc["narration"]} for i, sc in enumerate(script["scenes"])]
+    out = llm.json_call(f"""You are the voice-over writer of a {lang} science YouTube channel for Malayali viewers
+in Kerala and the Gulf. Rewrite each English line as natural, spoken {lang}, the way a popular Kerala
+science YouTuber talks: conversational, vivid, easy to follow, not bookish or word-for-word. Technical
+terms people normally say in English (black hole, DNA, galaxy) may stay in English, written in {lang} script.
+Write numbers the way they are spoken (ലക്ഷം/കോടി where natural). Keep the meaning, every fact, the hook
+and the suspense, and keep each line about as long when spoken as the English.
+You may swap an analogy for one Kerala viewers know better (distances between Kerala towns, a coconut tree,
+the Periyar); if you do, also rewrite "en" so the English subtitle matches what is said.
+Return JSON {{"lines": [{{"i": 0, "en": "English subtitle", "spoken": "{lang} narration"}}]}}, one per input line, same order.
+{json.dumps(lines, ensure_ascii=False)}""", temperature=0.6)["lines"]
+    if len(out) != len(script["scenes"]):
+        raise RuntimeError(f"translation returned {len(out)} lines for {len(script['scenes'])} scenes")
+    for sc, o in zip(script["scenes"], out):
+        sc["subtitle"], sc["narration"] = o["en"], o["spoken"]
+    script["narration_language"] = spoken
     return script
 
 
@@ -124,7 +155,7 @@ def _demo(long: bool) -> dict:
     ]
     if not long:
         scenes = scenes[:2] + scenes[3:5]
-    return {
+    demo = {
         "titles": ["What Happens If You Fall Into a Black Hole?"],
         "thumbnail": {"text": "POINT OF NO RETURN", "accent_word": "RETURN", "scene": {"type": "black_hole", "params": {}}},
         "description": "Fall into a black hole and the universe ends before you hit the bottom. Here's why.\n\n(offline demo)",
@@ -134,3 +165,23 @@ def _demo(long: bool) -> dict:
         "scenes": [{"chapter": 0 if i < 2 else 1, "narration": n, "visual": v} for i, (n, v) in enumerate(scenes)],
         "short_angles": ["Spaghettification in 30 seconds"],
     }
+    if cfg["channel"].get("language") == "ml" and cfg["channel"].get("subtitle_language", "en") != "ml":
+        for sc in demo["scenes"]:
+            sc["subtitle"], sc["narration"] = sc["narration"], _DEMO_ML.get(sc["narration"], sc["narration"])
+    return demo
+
+
+_DEMO_ML = {
+    "If you fell into a black hole, the last thing you would ever see is the entire future of the universe.":
+        "ഒരു ബ്ലാക്ക് ഹോളിലേക്ക് നിങ്ങൾ വീണാൽ, അവസാനമായി കാണുന്നത് ഈ പ്രപഞ്ചത്തിന്റെ മുഴുവൻ ഭാവിയുമായിരിക്കും.",
+    "At least, that's what the math says.": "കുറഞ്ഞത്, ഗണിതം പറയുന്നത് അങ്ങനെയാണ്.",
+    "Chapter one. The point of no return.": "ഒന്നാം ഭാഗം. തിരിച്ചുവരവില്ലാത്ത ബിന്ദു.",
+    "The black hole at the centre of our galaxy weighs four million Suns.":
+        "നമ്മുടെ ഗാലക്സിയുടെ നടുവിലുള്ള ബ്ലാക്ക് ഹോളിന് നാല്പത് ലക്ഷം സൂര്യന്മാരുടെ ഭാരമുണ്ട്.",
+    "Yet if you shrank Earth to the same density, it would fit in the palm of your hand.":
+        "പക്ഷേ ഭൂമിയെ അതേ സാന്ദ്രതയിലേക്ക് ചുരുക്കിയാൽ, അത് നിങ്ങളുടെ ഉള്ളംകൈയിൽ ഒതുങ്ങും.",
+    "Cross the event horizon and every path, in every direction, leads inward.":
+        "ഇവന്റ് ഹൊറൈസൺ കടന്നാൽ, ഏത് ദിശയിലേക്കുള്ള വഴിയും അകത്തേക്ക് മാത്രമേ പോകൂ.",
+    "And time itself starts to behave very strangely.": "സമയം പോലും വളരെ വിചിത്രമായി പെരുമാറാൻ തുടങ്ങും.",
+    "But here is the part nobody tells you.": "പക്ഷേ, ആരും നിങ്ങളോട് പറയാത്ത ഒരു ഭാഗമുണ്ട്.",
+}
