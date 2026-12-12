@@ -28,8 +28,62 @@ def client():
             raise RuntimeError("GEMINI_API_KEY is not set (get one at https://aistudio.google.com/apikey). "
                                "Set AGENT_OFFLINE=1 to test the pipeline with stubs.")
         from google import genai
-        _client = genai.Client(api_key=key)
+        from google.genai import types
+        # google-genai 3.x talks to the stable v1 API by default, which rejects speech
+        # (TTS) and image options and hides preview models. AI Studio features live on v1beta.
+        _client = genai.Client(api_key=key, http_options=types.HttpOptions(api_version="v1beta"))
     return _client
+
+
+_models_cache: list[str] | None = None
+_model_choice: dict[str, str] = {}
+
+# what each role needs from a model name: (must contain, must not contain, preferred words)
+_ROLES = {
+    "text":      ((), ("tts", "image", "embed", "audio", "live", "veo", "imagen", "lyria", "aqa", "gemma", "robotics", "computer"), ("pro",)),
+    "text_fast": ((), ("tts", "image", "embed", "audio", "live", "veo", "imagen", "lyria", "aqa", "gemma", "robotics", "computer", "lite"), ("flash",)),
+    "image":     (("image",), ("tts", "embed", "imagen"), ("flash",)),
+    "tts":       (("tts",), (), ("flash",)),
+}
+
+
+def available_models() -> list[str]:
+    global _models_cache
+    if _models_cache is None:
+        _models_cache = [m.name.split("/")[-1] for m in client().models.list()]
+    return _models_cache
+
+
+def _rank(n, prefer):
+    ver = [int(x) if x.isdigit() else 0 for x in re.findall(r"\d+", n)[:2]]
+    return (ver, any(w in n for w in prefer), "lite" not in n, "preview" not in n and "exp" not in n, -len(n))
+
+
+def models_for(role: str) -> list[str]:
+    need, avoid, prefer = _ROLES[role]
+    names = [n for n in available_models()
+             if n.startswith("gemini") and all(w in n for w in need) and not any(w in n for w in avoid)]
+    if role == "text":
+        names = [n for n in names if "pro" in n] or names
+    return sorted(set(names), key=lambda n: _rank(n, prefer), reverse=True)
+
+
+def model(role: str) -> str:
+    """The model set in config.yaml for this role if your key can use it, else the newest
+    suitable one AI Studio offers (Google retires old models for new keys)."""
+    if role in _model_choice:
+        return _model_choice[role]
+    want = cfg["models"][role]
+    try:
+        avail = models_for(role)
+        listed = available_models()
+    except Exception:
+        avail, listed = [], []
+    pick = want if (not avail or want in listed) else avail[0]
+    if pick != want:
+        print(f"  model {want} not available to this key; using {pick} for {role}")
+    _model_choice[role] = pick
+    return pick
 
 
 def _retry(fn, tries=5):
@@ -45,51 +99,52 @@ def _retry(fn, tries=5):
             time.sleep(wait)
 
 
+def _generate(role: str, contents, conf):
+    """generate_content on the model for this role; if Google says that model is gone
+    (404 / no longer available), move on to the next newest suitable model."""
+    tried = []
+    while True:
+        name = model(role)
+        try:
+            return _retry(lambda: client().models.generate_content(model=name, contents=contents, config=conf))
+        except Exception as e:
+            if not re.search(r"404|NOT_FOUND|no longer available|not supported for generateContent", str(e)):
+                raise
+            tried.append(name)
+            try:
+                nxt = [n for n in models_for(role) if n not in tried]
+            except Exception:
+                nxt = []
+            if not nxt or len(tried) >= 4:
+                raise
+            print(f"  model {name} unavailable ({str(e)[:80]}); trying {nxt[0]}")
+            _model_choice[role] = nxt[0]
+
+
 def text(prompt, system: str | None = None, fast=False, temperature=0.9, images: list[tuple[bytes, str]] | None = None) -> str:
     from google.genai import types
-    model = cfg["models"]["text_fast" if fast else "text"]
     contents = [types.Part.from_bytes(data=b, mime_type=m) for b, m in (images or [])] + [prompt]
     conf = types.GenerateContentConfig(system_instruction=system, temperature=temperature)
-    return _retry(lambda: client().models.generate_content(model=model, contents=contents, config=conf)).text
+    return _generate("text_fast" if fast else "text", contents, conf).text
 
 
 def json_call(prompt, system: str | None = None, fast=False, temperature=0.9, images=None):
     """Ask for JSON and parse it (tolerates ```json fences)."""
     from google.genai import types
-    model = cfg["models"]["text_fast" if fast else "text"]
     contents = [types.Part.from_bytes(data=b, mime_type=m) for b, m in (images or [])] + [prompt]
     conf = types.GenerateContentConfig(system_instruction=system, temperature=temperature, response_mime_type="application/json")
-    raw = _retry(lambda: client().models.generate_content(model=model, contents=contents, config=conf)).text
+    raw = _generate("text_fast" if fast else "text", contents, conf).text
     raw = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.M).strip()
     return json.loads(raw)
 
 
-_tts_choice = None
-
-
 def tts_models() -> list[str]:
     """Speech models this API key can use, newest first (as listed by AI Studio)."""
-    names = [m.name.split("/")[-1] for m in client().models.list() if "tts" in m.name.lower()]
-    def rank(n):  # prefer newer versions, then flash over flash-lite, stable over preview
-        ver = [int(x) if x.isdigit() else 0 for x in re.findall(r"\d+", n)[:2]]
-        return (ver, "lite" not in n, "preview" not in n)
-    return sorted(set(names), key=rank, reverse=True)
+    return models_for("tts")
 
 
 def _tts_model() -> str:
-    """The configured model if it exists, else the newest TTS model AI Studio offers."""
-    global _tts_choice
-    if _tts_choice:
-        return _tts_choice
-    want = cfg["models"]["tts"]
-    try:
-        avail = tts_models()
-    except Exception:
-        avail = []
-    _tts_choice = want if (not avail or want in avail) else avail[0]
-    if _tts_choice != want:
-        print(f"  tts model {want} not available; using {_tts_choice}")
-    return _tts_choice
+    return model("tts")
 
 
 def speech(text_: str, voice: str | None = None, style: str | None = None) -> tuple[bytes, str]:
@@ -104,7 +159,7 @@ def speech(text_: str, voice: str | None = None, style: str | None = None) -> tu
         speech_config=types.SpeechConfig(voice_config=types.VoiceConfig(
             prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice))),
     )
-    r = _retry(lambda: client().models.generate_content(model=_tts_model(), contents=prompt, config=conf))
+    r = _generate("tts", prompt, conf)
     part = r.candidates[0].content.parts[0].inline_data
     return part.data, (part.mime_type or "audio/L16;rate=24000")
 
@@ -125,7 +180,7 @@ def image(prompt: str, aspect: str = "16:9") -> bytes:
     """Generate one image, returns PNG/JPEG bytes."""
     from google.genai import types
     conf = types.GenerateContentConfig(response_modalities=["IMAGE"], image_config=types.ImageConfig(aspect_ratio=aspect))
-    r = _retry(lambda: client().models.generate_content(model=cfg["models"]["image"], contents=prompt, config=conf))
+    r = _generate("image", prompt, conf)
     for part in r.candidates[0].content.parts:
         if getattr(part, "inline_data", None) and part.inline_data.data:
             return part.inline_data.data

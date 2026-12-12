@@ -34,7 +34,7 @@ def _news(pillar: dict) -> str:
     try:
         from google.genai import types
         r = llm.client().models.generate_content(
-            model=cfg["models"]["text_fast"],
+            model=llm.model("text_fast"),
             contents=f"List 12 surprising, verifiable stories or discoveries from the past 30 days about: {pillar['about']}. "
                      "One line each with the source.",
             config=types.GenerateContentConfig(tools=[types.Tool(google_search=types.GoogleSearch())]))

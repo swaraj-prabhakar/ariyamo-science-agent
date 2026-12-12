@@ -21,6 +21,7 @@ import argparse
 import json
 import os
 import time
+import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -125,12 +126,16 @@ def check():
     try:
         r = llm.text("Reply with the single word: ready", fast=True, temperature=0)
         line(True, "Gemini API key (Google AI Studio)", r.strip()[:30])
-        tts = llm.tts_models()
-        line(bool(tts), "AI Studio speech models", ", ".join(tts[:4]) or "none found")
-        if tts:
-            print(f"      narration will use: {llm._tts_model()}")
+        print(f"      scripts: {llm.model('text')} | small jobs: {llm.model('text_fast')} | images: {llm.model('image')}")
     except Exception as e:
-        line(False, "Gemini API key (Google AI Studio)", str(e)[:150])
+        line(False, "Gemini API key (Google AI Studio)", str(e)[:300])
+    try:
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            llm.speech_to_wav("നമസ്കാരം, ഇത് അറിയാമോ സയൻസ്.", f"{d}/t.wav")
+        line(True, "Malayalam narration (AI Studio speech)", llm._tts_model())
+    except Exception as e:
+        line(False, "Malayalam narration (AI Studio speech)", str(e)[:300])
     try:
         refs = cfg.get("reference", {}).get("channels", [])
         ch = youtube.channel_by_handle(refs[0]) if refs else None
@@ -198,12 +203,16 @@ def main():
                              "ഈ പ്രപഞ്ചത്തിന്റെ മുഴുവൻ ഭാവിയുമായിരിക്കും. പക്ഷേ, ആരും പറയാത്ത ഒരു ഭാഗമുണ്ട്.")
         out = OUT / "voices"
         out.mkdir(parents=True, exist_ok=True)
+        made = 0
         for name in args.voices or ["Charon", "Orus", "Fenrir", "Iapetus", "Algenib", "Alnilam", "Kore", "Gacrux"]:
             try:
                 llm.speech_to_wav(text, out / f"{name}.wav", voice=name)
                 print(f"  {out / (name + '.wav')}")
+                made += 1
             except Exception as e:
-                print(f"  {name}: {str(e)[:100]}")
+                print(f"  {name}: {str(e)[:400]}")
+        if not made:
+            sys.exit("no voice samples were made; see the errors above")
         print("listen, then set models.voice in config.yaml")
     elif args.cmd == "auth":
         from . import youtube
