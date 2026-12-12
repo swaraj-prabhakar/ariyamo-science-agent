@@ -1,0 +1,352 @@
+{
+  "reference_channels": [
+    {
+      "title": "Untold Science Lab",
+      "description": "\u0d28\u0d3f\u0d24\u0d4d\u0d2f\u0d1c\u0d40\u0d35\u0d3f\u0d24\u0d24\u0d4d\u0d24\u0d3f\u0d32\u0d46 \u0d35\u0d3f\u0d1a\u0d3f\u0d24\u0d4d\u0d30\u0d2e\u0d3e\u0d2f \u0d38\u0d2f\u0d7b\u0d38\u0d41\u0d02 \u0d36\u0d30\u0d40\u0d30\u0d30\u0d39\u0d38\u0d4d\u0d2f\u0d19\u0d4d\u0d19\u0d33\u0d41\u0d02 3D \u0d05\u0d28\u0d3f\u0d2e\u0d47\u0d37\u0d28\u0d3f\u0d32\u0d42\u0d1f\u0d46! \ud83d\udd2c\u2728 Welcome to Untold Science Lab \u2014 Cinema-grade 3D science explainers in Malayalam.\n\n\u0d2e\u0d41\u0d33\u0d15\u0d4d \u0d15\u0d1f\u0d3f\u0d1a\u0d4d\u0d1a\u0d3f\u0d1f\u0d4d\u0d1f\u0d4d \u0d35\u0d46\u0d33\u0d4d\u0d33\u0d02 \u0d15\u0d41\u0d1f\u0d3f\u0d1a\u0d4d\u0d1a\u0d3e\u0d7d \u0d0e\u0d30\u0d3f\u0d35\u0d4d \u0d15\u0d42\u0d1f\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d4d \u0d0e\u0d28\u0d4d\u0d24\u0d41\u0d15\u0d4a\u0d23\u0d4d\u0d1f\u0d4d? \u0d15\u0d48 \u0d2a\u0d4a\u0d33\u0d4d\u0d33\u0d3f\u0d2f\u0d3e\u0d7d \u0d1f\u0d42\u0d24\u0d4d\u0d24\u0d4d\u0d2a\u0d47\u0d38\u0d4d\u0d31\u0d4d\u0d31\u0d4d \u0d24\u0d47\u0d1a\u0d4d\u0d1a\u0d3e\u0d7d \u0d36\u0d30\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d02 \u0d0e\u0d28\u0d4d\u0d24\u0d4d \u0d38\u0d02\u0d2d\u0d35\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d02? \n\n\u0d28\u0d2e\u0d4d\u0d2e\u0d7e \u0d26\u0d3f\u0d35\u0d38\u0d35\u0d41\u0d02 \u0d15\u0d3e\u0d23\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d41\u0d02 \u0d05\u0d28\u0d41\u0d2d\u0d35\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d41\u0d2e\u0d3e\u0d2f \u0d15\u0d3e\u0d30\u0d4d\u0d2f\u0d19\u0d4d\u0d19\u0d7e\u0d15\u0d4d\u0d15\u0d4d \u0d2a\u0d3f\u0d28\u0d4d\u0d28\u0d3f\u0d32\u0d46 \u0d36\u0d3e\u0d38\u0d4d\u0d24\u0d4d\u0d30\u0d40\u0d2f \u0d38\u0d24\u0d4d\u0d2f\u0d19\u0d4d\u0d19\u0d7e, \u0d2e\u0d28\u0d41\u0d37\u0d4d\u0d2f\u0d36\u0d30\u0d40\u0d30\u0d24\u0d4d\u0d24\u0d3f\u0d28\u0d4d\u0d31\u0d46 \u0d05\u0d24\u0d4d\u0d2d\u0d41\u0d24\u0d19\u0d4d\u0d19\u0d7e, \u0d05\u0d2a\u0d15\u0d1f\u0d15\u0d30\u0d2e\u0d3e\u0d2f \u0d2e\u0d3f\u0d24\u0d4d\u0d24\u0d41\u0d15\u0d7e, \u0d2a\u0d3f\u0d28\u0d4d\u0d28\u0d46 \u0d09\u0d2a\u0d15\u0d3e\u0d30\u0d2a\u0d4d\u0d30\u0d26\u0d2e\u0d3e\u0d2f \u0d36\u0d3e\u0d38\u0d4d\u0d24\u0d4d\u0d30\u0d40\u0d2f \u0d05\u0d31\u0d3f\u0d35\u0d41\u0d15\u0d7e \u2014 \u0d0f\u0d31\u0d4d\u0d31\u0d35\u0d41\u0d02 \u0d32\u0d33\u0d3f\u0d24\u0d2e\u0d3e\u0d2f \u0d2e\u0d32\u0d2f\u0d3e\u0d33\u0d24\u0d4d\u0d24\u0d3f\u0d7d, \u0d31\u0d3f\u0d2f\u0d32\u0d3f\u0d38\u0d4d\u0d31\u0d4d\u0d31\u0d3f\u0d15\u0d4d 3D \u0d05\u0d28\u0d3f\u0d2e\u0d47\u0d37\u0d28\u0d3f\u0d32\u0d42\u0d1f\u0d46 \u0d07\u0d35\u0d3f\u0d1f\u0d46 \u0d15\u0d3e\u0d23\u0d3e\u0d02.\n\nAt Untold Science Lab, we uncover everyday science, human body mechanisms, hidden dangers, food traps, and viral health myths through hyper-realistic 3D cutaways\u2014backed by verified scientific and medical research.\n\n\ud83d\udcc5 Upload Schedule:\n\u2022 Daily 3D Science Shorts \u2014 Every Day\n\u2022 In-Depth 3D Science Deep Dives \u2014 Every Wednesday & Sunday\n\n\u0d38\u0d2f\u0d7b\u0d38\u0d4d \u0d07\u0d28\u0d3f \u0d12\u0d1f\u0d4d\u0d1f\u0d41\u0d02 \u0d2c\u0d4b\u0d31\u0d1f\u0d3f\u0d15\u0d4d\u0d15\u0d3f\u0d32\u0d4d\u0d32. Subscribe & turn on the bell! \ud83d\udd14\n\n",
+      "subscribers": "21100",
+      "views": "9302188",
+      "videos": "31"
+    }
+  ],
+  "audience_timezone": "Asia/Kolkata",
+  "top_countries": [],
+  "stats": {
+    "long": {
+      "count": 3,
+      "median_views": 2752,
+      "max_views": 4367,
+      "median_seconds": 639,
+      "top_quartile_median_seconds": 639,
+      "title_avg_chars": 62,
+      "title_pct_question": 100,
+      "title_pct_number": 33,
+      "top_title_words": [
+        [
+          "science",
+          1
+        ],
+        [
+          "\u0d2e\u0d34\u0d2f\u0d24",
+          1
+        ]
+      ],
+      "top": [
+        {
+          "id": "XwHX_JwHTqQ",
+          "title": "\u0d2a\u0d3e\u0d2e\u0d4d\u0d2a\u0d4d \u0d15\u0d1f\u0d3f\u0d1a\u0d4d\u0d1a \u0d36\u0d47\u0d37\u0d2e\u0d41\u0d33\u0d4d\u0d33 60 \u0d2e\u0d3f\u0d28\u0d3f\u0d31\u0d4d\u0d31\u0d4d! \u0d30\u0d15\u0d4d\u0d24\u0d24\u0d4d\u0d24\u0d3f\u0d7d \u0d35\u0d3f\u0d37\u0d02 \u0d1a\u0d46\u0d2f\u0d4d\u0d2f\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d4d \u0d0e\u0d28\u0d4d\u0d24\u0d4d? \ud83d\ude31 (3D Science)",
+          "views": 4367,
+          "seconds": 639,
+          "published": "2026-12-09T14:00:02+00:00",
+          "age_days": 3
+        },
+        {
+          "id": "fILcfgyG3VU",
+          "title": "\u0d2a\u0d46\u0d30\u0d41\u0d2e\u0d34\u0d2f\u0d24\u0d4d\u0d24\u0d41\u0d02 \u0d15\u0d4a\u0d1a\u0d4d\u0d1a\u0d3f \u0d2e\u0d46\u0d1f\u0d4d\u0d30\u0d4b \u0d37\u0d4b\u0d7c\u0d1f\u0d4d\u0d1f\u0d3e\u0d15\u0d3e\u0d24\u0d4d\u0d24\u0d24\u0d46\u0d28\u0d4d\u0d24\u0d41\u0d15\u0d4a\u0d23\u0d4d\u0d1f\u0d4d?",
+          "views": 2752,
+          "seconds": 575,
+          "published": "2026-12-06T12:30:36+00:00",
+          "age_days": 6
+        },
+        {
+          "id": "uuT1j2n4DI8",
+          "title": "\u0d07\u0d24\u0d4d\u0d30\u0d2f\u0d41\u0d02 \u0d28\u0d47\u0d7c\u0d24\u0d4d\u0d24 \u0d07\u0d1f\u0d41\u0d15\u0d4d\u0d15\u0d3f \u0d21\u0d3e\u0d02 \u0d2a\u0d4a\u0d1f\u0d4d\u0d1f\u0d3e\u0d24\u0d4d\u0d24\u0d24\u0d46\u0d28\u0d4d\u0d24\u0d41\u0d15\u0d4a\u0d23\u0d4d\u0d1f\u0d4d?",
+          "views": 1494,
+          "seconds": 676,
+          "published": "2026-12-05T12:30:13+00:00",
+          "age_days": 7
+        }
+      ],
+      "bottom": [
+        {
+          "id": "XwHX_JwHTqQ",
+          "title": "\u0d2a\u0d3e\u0d2e\u0d4d\u0d2a\u0d4d \u0d15\u0d1f\u0d3f\u0d1a\u0d4d\u0d1a \u0d36\u0d47\u0d37\u0d2e\u0d41\u0d33\u0d4d\u0d33 60 \u0d2e\u0d3f\u0d28\u0d3f\u0d31\u0d4d\u0d31\u0d4d! \u0d30\u0d15\u0d4d\u0d24\u0d24\u0d4d\u0d24\u0d3f\u0d7d \u0d35\u0d3f\u0d37\u0d02 \u0d1a\u0d46\u0d2f\u0d4d\u0d2f\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d4d \u0d0e\u0d28\u0d4d\u0d24\u0d4d? \ud83d\ude31 (3D Science)",
+          "views": 4367
+        },
+        {
+          "id": "fILcfgyG3VU",
+          "title": "\u0d2a\u0d46\u0d30\u0d41\u0d2e\u0d34\u0d2f\u0d24\u0d4d\u0d24\u0d41\u0d02 \u0d15\u0d4a\u0d1a\u0d4d\u0d1a\u0d3f \u0d2e\u0d46\u0d1f\u0d4d\u0d30\u0d4b \u0d37\u0d4b\u0d7c\u0d1f\u0d4d\u0d1f\u0d3e\u0d15\u0d3e\u0d24\u0d4d\u0d24\u0d24\u0d46\u0d28\u0d4d\u0d24\u0d41\u0d15\u0d4a\u0d23\u0d4d\u0d1f\u0d4d?",
+          "views": 2752
+        },
+        {
+          "id": "uuT1j2n4DI8",
+          "title": "\u0d07\u0d24\u0d4d\u0d30\u0d2f\u0d41\u0d02 \u0d28\u0d47\u0d7c\u0d24\u0d4d\u0d24 \u0d07\u0d1f\u0d41\u0d15\u0d4d\u0d15\u0d3f \u0d21\u0d3e\u0d02 \u0d2a\u0d4a\u0d1f\u0d4d\u0d1f\u0d3e\u0d24\u0d4d\u0d24\u0d24\u0d46\u0d28\u0d4d\u0d24\u0d41\u0d15\u0d4a\u0d23\u0d4d\u0d1f\u0d4d?",
+          "views": 1494
+        }
+      ],
+      "by_weekday": {},
+      "by_hour3": {},
+      "uploads_last_30d": 3
+    },
+    "short": {
+      "count": 28,
+      "median_views": 84107,
+      "max_views": 1942365,
+      "median_seconds": 46,
+      "top_quartile_median_seconds": 177,
+      "title_avg_chars": 55,
+      "title_pct_question": 71,
+      "title_pct_number": 7,
+      "top_title_words": [
+        [
+          "\u0d15\u0d31\u0d28",
+          1
+        ],
+        [
+          "100",
+          1
+        ],
+        [
+          "\u0d1f\u0d2f\u0d7c",
+          1
+        ],
+        [
+          "\u0d07\u0d31\u0d19",
+          1
+        ],
+        [
+          "\u0d38\u0d35\u0d2a",
+          1
+        ],
+        [
+          "\u0d2a\u0d31\u0d2e",
+          1
+        ],
+        [
+          "\u0d07\u0d1f\u0d1e",
+          1
+        ],
+        [
+          "\u0d7b\u0d1a\u0d15",
+          1
+        ]
+      ],
+      "top": [
+        {
+          "id": "jDkCxhXTyHU",
+          "title": "\u0d24\u0d46\u0d30\u0d41\u0d35\u0d41\u0d28\u0d3e\u0d2f\u0d4d\u0d15\u0d4d\u0d15\u0d7e \u0d15\u0d42\u0d1f\u0d4d\u0d1f\u0d2e\u0d3e\u0d2f\u0d3f \u0d06\u0d15\u0d4d\u0d30\u0d2e\u0d3f\u0d15\u0d4d\u0d15\u0d3e\u0d7b \u0d35\u0d28\u0d4d\u0d28\u0d3e\u0d7d?! \ud83d\udc15\ud83d\ude31",
+          "views": 1836933,
+          "seconds": 177,
+          "published": "2026-12-10T07:09:10+00:00",
+          "age_days": 2
+        },
+        {
+          "id": "g74uamOVXbE",
+          "title": "\u0d15\u0d3e\u0d1f\u0d4d\u0d1f\u0d41\u0d2a\u0d28\u0d4d\u0d28\u0d3f \u0d06\u0d15\u0d4d\u0d30\u0d2e\u0d3f\u0d15\u0d4d\u0d15\u0d3e\u0d7b \u0d35\u0d28\u0d4d\u0d28\u0d3e\u0d7d?! \ud83d\udc17\ud83d\ude31",
+          "views": 1942365,
+          "seconds": 179,
+          "published": "2026-12-08T07:00:25+00:00",
+          "age_days": 4
+        },
+        {
+          "id": "MpthCJLYGC0",
+          "title": "\u0d15\u0d31\u0d28\u0d4d\u0d31\u0d4d \u0d15\u0d2e\u0d4d\u0d2a\u0d3f \u0d15\u0d3e\u0d31\u0d3f\u0d28\u0d4d \u0d2e\u0d41\u0d15\u0d33\u0d3f\u0d7d \u0d35\u0d40\u0d23\u0d3e\u0d7d?!",
+          "views": 1473077,
+          "seconds": 103,
+          "published": "2026-12-07T12:30:04+00:00",
+          "age_days": 5
+        },
+        {
+          "id": "bwVy9kUXSyc",
+          "title": "\u0d39\u0d48\u0d35\u0d47\u0d2f\u0d3f\u0d7d 100 \u0d38\u0d4d\u0d2a\u0d40\u0d21\u0d3f\u0d7d \u0d1f\u0d2f\u0d7c \u0d2a\u0d4a\u0d1f\u0d4d\u0d1f\u0d3f\u0d2f\u0d3e\u0d7d \u0d2c\u0d4d\u0d30\u0d47\u0d15\u0d4d\u0d15\u0d4d \u0d1a\u0d35\u0d3f\u0d1f\u0d4d\u0d1f\u0d3f\u0d2f\u0d3e\u0d7d?! \ud83d\udca5\ud83d\ude97",
+          "views": 969315,
+          "seconds": 147,
+          "published": "2026-12-09T07:00:02+00:00",
+          "age_days": 3
+        },
+        {
+          "id": "L1Zss1I7ayo",
+          "title": "\u0d30\u0d3e\u0d24\u0d4d\u0d30\u0d3f \u0d35\u0d40\u0d1f\u0d3f\u0d28\u0d4d \u0d2a\u0d3f\u0d28\u0d4d\u0d28\u0d3f\u0d7d \u0d09\u0d30\u0d41\u0d7e\u0d2a\u0d4a\u0d1f\u0d4d\u0d1f\u0d7d \u0d35\u0d28\u0d4d\u0d28\u0d3e\u0d7d?! \u26f0\ufe0f\ud83c\udf0a\ud83d\ude31",
+          "views": 538465,
+          "seconds": 178,
+          "published": "2026-12-11T14:46:35+00:00",
+          "age_days": 1
+        },
+        {
+          "id": "abLVlhFzEHU",
+          "title": "\u0d2a\u0d41\u0d34\u0d2f\u0d3f\u0d32\u0d46 \u0d1a\u0d41\u0d34\u0d3f\u0d2f\u0d3f\u0d7d \u0d2a\u0d46\u0d1f\u0d4d\u0d1f\u0d3e\u0d7d \u0d30\u0d15\u0d4d\u0d37\u0d2a\u0d4d\u0d2a\u0d46\u0d1f\u0d3e\u0d7b \u0d12\u0d30\u0d47\u0d2f\u0d4a\u0d30\u0d41 \u0d35\u0d34\u0d3f! \ud83c\udf0a\ud83d\ude31",
+          "views": 1053434,
+          "seconds": 177,
+          "published": "2026-12-08T14:45:08+00:00",
+          "age_days": 4
+        },
+        {
+          "id": "ty1N759bf10",
+          "title": "\u0d30\u0d3e\u0d24\u0d4d\u0d30\u0d3f \u0d0e\u0d24\u0d3f\u0d30\u0d46 \u0d35\u0d30\u0d41\u0d28\u0d4d\u0d28 \u0d35\u0d23\u0d4d\u0d1f\u0d3f\u0d2f\u0d41\u0d1f\u0d46 \u0d39\u0d48\u0d2c\u0d40\u0d02 \u0d15\u0d23\u0d4d\u0d23\u0d3f\u0d7d \u0d05\u0d1f\u0d3f\u0d1a\u0d4d\u0d1a\u0d3e\u0d7d?! \ud83d\udca1\ud83d\ude97",
+          "views": 314009,
+          "seconds": 178,
+          "published": "2026-12-10T14:35:25+00:00",
+          "age_days": 2
+        },
+        {
+          "id": "8dOq5xc4Oi4",
+          "title": "\u0d15\u0d3f\u0d23\u0d31\u0d4d\u0d31\u0d3f\u0d7d \u0d07\u0d31\u0d19\u0d4d\u0d19\u0d3f\u0d2f\u0d3e\u0d7d?!",
+          "views": 474730,
+          "seconds": 116,
+          "published": "2026-12-06T02:00:13+00:00",
+          "age_days": 6
+        },
+        {
+          "id": "qog8sW-NSlo",
+          "title": "\u0d09\u0d24\u0d4d\u0d38\u0d35\u0d2a\u0d4d\u0d2a\u0d31\u0d2e\u0d4d\u0d2a\u0d3f\u0d7d \u0d06\u0d28 \u0d07\u0d1f\u0d1e\u0d4d\u0d1e\u0d3e\u0d7d?! \ud83d\udc18\ud83d\ude31",
+          "views": 170534,
+          "seconds": 177,
+          "published": "2026-12-12T07:30:06+00:00",
+          "age_days": 1
+        },
+        {
+          "id": "DHNk7OggMy8",
+          "title": "\u0d38\u0d4d\u0d15\u0d42\u0d1f\u0d4d\u0d1f\u0d31\u0d3f\u0d28\u0d4d\u0d31\u0d46 \u0d2a\u0d3f\u0d7b\u0d1a\u0d15\u0d4d\u0d30\u0d24\u0d4d\u0d24\u0d3f\u0d7d \u0d37\u0d3e\u0d33\u0d4b \u0d38\u0d3e\u0d30\u0d3f\u0d2f\u0d4b \u0d15\u0d41\u0d1f\u0d41\u0d19\u0d4d\u0d19\u0d3f\u0d2f\u0d3e\u0d7d?! \ud83d\udef5\ud83e\udde3\ud83d\ude31",
+          "views": 69977,
+          "seconds": 169,
+          "published": "2026-12-11T07:00:08+00:00",
+          "age_days": 1
+        },
+        {
+          "id": "wbdUUMup2f0",
+          "title": "\u0d07\u0d1f\u0d3f\u0d2e\u0d3f\u0d28\u0d4d\u0d28\u0d7d \u0d38\u0d2e\u0d2f\u0d24\u0d4d\u0d24\u0d4d \u0d15\u0d41\u0d33\u0d3f\u0d1a\u0d4d\u0d1a\u0d3e\u0d7d?!",
+          "views": 146102,
+          "seconds": 109,
+          "published": "2026-12-07T01:30:29+00:00",
+          "age_days": 5
+        },
+        {
+          "id": "u2K-WkreoR4",
+          "title": "\u0d17\u0d4b\u0d32\u0d3f \u0d38\u0d4b\u0d21 \u0d2e\u0d41\u0d24\u0d7d \u0d15\u0d4d\u0d30\u0d57\u0d7a \u0d05\u0d1f\u0d2a\u0d4d\u0d2a\u0d4d \u0d35\u0d30\u0d46: 21 \u0d2a\u0d32\u0d4d\u0d32\u0d41\u0d15\u0d33\u0d41\u0d1f\u0d46 \u0d30\u0d39\u0d38\u0d4d\u0d2f\u0d02 \ud83c\udf7e",
+          "views": 130687,
+          "seconds": 37,
+          "published": "2026-11-30T10:25:13+00:00",
+          "age_days": 12
+        },
+        {
+          "id": "8mbIuCRfiDI",
+          "title": "\u0d2c\u0d3e\u0d31\u0d4d\u0d31\u0d31\u0d3f \u0d07\u0d32\u0d4d\u0d32\u0d3e\u0d24\u0d46 \u0d17\u0d4d\u0d2f\u0d3e\u0d38\u0d4d \u0d32\u0d48\u0d31\u0d4d\u0d31\u0d7c \u0d24\u0d40\u0d2a\u0d4d\u0d2a\u0d4a\u0d30\u0d3f \u0d09\u0d23\u0d4d\u0d1f\u0d3e\u0d15\u0d4d\u0d15\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d4d \u0d0e\u0d19\u0d4d\u0d19\u0d28\u0d46? \u0d09\u0d33\u0d4d\u0d33\u0d3f\u0d32\u0d46 \u0d2a\u0d40\u0d38\u0d4b \u0d30\u0d39\u0d38\u0d4d\u0d2f\u0d02",
+          "views": 112445,
+          "seconds": 46,
+          "published": "2026-11-30T23:49:47+00:00",
+          "age_days": 11
+        },
+        {
+          "id": "UW562pw64jQ",
+          "title": "\u0d12\u0d30\u0d41 \u0d15\u0d2e\u0d4d\u0d2a\u0d3f \u0d15\u0d4a\u0d23\u0d4d\u0d1f\u0d4d \u0d24\u0d41\u0d31\u0d28\u0d4d\u0d28\u0d3f\u0d30\u0d41\u0d28\u0d4d\u0d28 \u0d2a\u0d42\u0d1f\u0d4d\u0d1f\u0d4d \u0d0e\u0d19\u0d4d\u0d19\u0d28\u0d46 \u0d07\u0d24\u0d4d\u0d30 \u0d38\u0d41\u0d30\u0d15\u0d4d\u0d37\u0d3f\u0d24\u0d2e\u0d3e\u0d2f\u0d3f? \ud83d\udd10",
+          "views": 102087,
+          "seconds": 47,
+          "published": "2026-11-29T16:14:34+00:00",
+          "age_days": 13
+        },
+        {
+          "id": "L_v5dfA0Nr4",
+          "title": "\u0d2a\u0d46\u0d1f\u0d4d\u0d30\u0d4b\u0d7e \u0d2a\u0d2e\u0d4d\u0d2a\u0d3f\u0d32\u0d46 \u0d28\u0d4b\u0d38\u0d3f\u0d7d \u0d24\u0d28\u0d3f\u0d2f\u0d46 \u0d13\u0d2b\u0d4d \u0d06\u0d35\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d4d \u0d0e\u0d19\u0d4d\u0d19\u0d28\u0d46? \u0d38\u0d46\u0d7b\u0d38\u0d7c \u0d07\u0d32\u0d4d\u0d32\u0d3e\u0d24\u0d4d\u0d24 \u0d30\u0d39\u0d38\u0d4d\u0d2f\u0d02",
+          "views": 85949,
+          "seconds": 45,
+          "published": "2026-12-01T12:33:25+00:00",
+          "age_days": 11
+        }
+      ],
+      "bottom": [
+        {
+          "id": "BdwvwVxHvDE",
+          "title": "\u0d17\u0d4d\u0d2f\u0d3e\u0d38\u0d4d \u0d38\u0d4d\u0d31\u0d4d\u0d31\u0d57\u0d35\u0d3f\u0d7d \u0d15\u0d30\u0d3f \u0d2a\u0d3f\u0d1f\u0d3f\u0d15\u0d4d\u0d15\u0d3e\u0d24\u0d46 \u0d28\u0d40\u0d32 \u0d24\u0d40 \u0d15\u0d24\u0d4d\u0d24\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d4d \u0d0e\u0d19\u0d4d\u0d19\u0d28\u0d46? \ud83d\udd25\u2699\ufe0f",
+          "views": 26700
+        },
+        {
+          "id": "mgnPwDPoxs4",
+          "title": "\u0d15\u0d48 \u0d2a\u0d4a\u0d33\u0d4d\u0d33\u0d3f\u0d2f\u0d3e\u0d7d \u0d1f\u0d42\u0d24\u0d4d\u0d24\u0d4d\u0d2a\u0d47\u0d38\u0d4d\u0d31\u0d4d\u0d31\u0d4d \u0d24\u0d47\u0d1a\u0d4d\u0d1a\u0d3e\u0d7d \u0d38\u0d02\u0d2d\u0d35\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d4d!",
+          "views": 33651
+        },
+        {
+          "id": "g_34DfSNqKw",
+          "title": "\u0d2e\u0d3f\u0d15\u0d4d\u0d38\u0d3f\u0d2f\u0d41\u0d1f\u0d46 \u0d05\u0d1f\u0d3f\u0d2f\u0d3f\u0d32\u0d46 \u0d1a\u0d41\u0d35\u0d28\u0d4d\u0d28 \u0d2c\u0d1f\u0d4d\u0d1f\u0d7a \u0d0e\u0d28\u0d4d\u0d24\u0d3f\u0d28\u0d3e\u0d23\u0d4d? \u0d09\u0d33\u0d4d\u0d33\u0d3f\u0d32\u0d46 \u0d1f\u0d15\u0d4d\u0d15\u0d4d \u0d30\u0d39\u0d38\u0d4d\u0d2f\u0d02",
+          "views": 25538
+        },
+        {
+          "id": "Wfjuhpdgmc8",
+          "title": "\u0d32\u0d3f\u0d21\u0d4d \u0d24\u0d41\u0d31\u0d28\u0d4d\u0d28\u0d4d \u0d2b\u0d4d\u0d32\u0d37\u0d4d \u0d05\u0d1f\u0d3f\u0d1a\u0d4d\u0d1a\u0d3e\u0d7d \u0d1f\u0d42\u0d24\u0d4d\u0d24\u0d4d\u0d2c\u0d4d\u0d30\u0d37\u0d3f\u0d7d \u0d38\u0d02\u0d2d\u0d35\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d4d! \u26a0\ufe0f\ud83e\udea5",
+          "views": 26563
+        },
+        {
+          "id": "TFf1_6qXmWE",
+          "title": "\u0d35\u0d46\u0d33\u0d4d\u0d33\u0d24\u0d4d\u0d24\u0d3f\u0d7d \u0d35\u0d40\u0d23 \u0d2b\u0d4b\u0d7a \u0d05\u0d30\u0d3f\u0d2f\u0d3f\u0d7d \u0d07\u0d1f\u0d4d\u0d1f\u0d3e\u0d7d \u0d38\u0d02\u0d2d\u0d35\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d4d! \ud83d\udcf1\ud83c\udf5a",
+          "views": 16629
+        },
+        {
+          "id": "BBzTk1kqNDw",
+          "title": "\u0d07\u0d2f\u0d7c\u0d2c\u0d21\u0d4d\u200c\u0d38\u0d4d \u0d1a\u0d46\u0d35\u0d3f \u0d35\u0d43\u0d24\u0d4d\u0d24\u0d3f\u0d2f\u0d3e\u0d15\u0d4d\u0d15\u0d41\u0d2e\u0d4b? \u0d38\u0d24\u0d4d\u0d2f\u0d02 \u0d07\u0d24\u0d3e\u0d23\u0d4d \ud83d\udc42",
+          "views": 14365
+        },
+        {
+          "id": "3X9uLOG4t4M",
+          "title": "\u0d05\u0d1f\u0d3f\u0d2d\u0d3e\u0d17\u0d02 \u0d15\u0d40\u0d31\u0d3f\u0d2f\u0d3f\u0d1f\u0d4d\u0d1f\u0d41\u0d02 \u0d15\u0d2a\u0d4d\u0d2a\u0d7d \u0d2e\u0d41\u0d19\u0d4d\u0d19\u0d3e\u0d24\u0d4d\u0d24\u0d24\u0d46\u0d28\u0d4d\u0d24\u0d4d?",
+          "views": 2338
+        },
+        {
+          "id": "A646OnlYUL0",
+          "title": "\u0d06 \u0d1a\u0d46\u0d31\u0d3f\u0d2f \u0d2c\u0d4b\u0d33\u0d3f\u0d28\u0d4d \u0d36\u0d15\u0d4d\u0d24\u0d3f\u0d2f\u0d3f\u0d32\u0d4d\u0d32! \u0d0e\u0d28\u0d4d\u0d28\u0d3f\u0d1f\u0d4d\u0d1f\u0d41\u0d02 \u0d1f\u0d3e\u0d19\u0d4d\u0d15\u0d3f\u0d32\u0d46 \u0d35\u0d46\u0d33\u0d4d\u0d33\u0d02 \u0d28\u0d3f\u0d7d\u0d15\u0d4d\u0d15\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d46\u0d19\u0d4d\u0d19\u0d28\u0d46?",
+          "views": 478
+        }
+      ],
+      "by_weekday": {
+        "Sat": {
+          "lift": -0.484,
+          "n": 3
+        },
+        "Fri": {
+          "lift": 0.606,
+          "n": 4
+        },
+        "Thu": {
+          "lift": 1.164,
+          "n": 4
+        },
+        "Wed": {
+          "lift": -0.749,
+          "n": 4
+        },
+        "Tue": {
+          "lift": 1.682,
+          "n": 4
+        },
+        "Mon": {
+          "lift": -0.353,
+          "n": 6
+        },
+        "Sun": {
+          "lift": 0.081,
+          "n": 3
+        }
+      },
+      "by_hour3": {
+        "12": {
+          "lift": 1.597,
+          "n": 7
+        },
+        "18": {
+          "lift": 0.48,
+          "n": 9
+        },
+        "6": {
+          "lift": 1.424,
+          "n": 2
+        },
+        "15": {
+          "lift": -1.696,
+          "n": 3
+        },
+        "21": {
+          "lift": -0.949,
+          "n": 5
+        },
+        "0": {
+          "lift": -1.258,
+          "n": 1
+        },
+        "3": {
+          "lift": 0.224,
+          "n": 1
+        }
+      },
+      "uploads_last_30d": 28
+    }
+  },
+  "hooks_of_top_videos": {},
+  "analysed_at": "2026-12-12T20:54:23.280381"
+}
