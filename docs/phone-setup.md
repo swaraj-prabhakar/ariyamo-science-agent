@@ -94,8 +94,8 @@ In the repo: **Actions** tab → **agent** (left list) → **Run workflow** → 
 1. Run workflow with `task` = **voices**.
 2. When it finishes, scroll to **Artifacts** at the bottom of the run page → download
    **voice-samples** → unzip (Files app) → listen to the 8 voices.
-3. To change from the default (Charon): repo → `config.yaml` → ✏️ edit → change
-   `voice: Charon` to your choice → **Commit changes**.
+3. To change the voice (currently Orus): repo → `config.yaml` → ✏️ edit → change
+   `voice: Orus` to your choice → **Commit changes**.
 
 ## 8. First real runs
 Run the workflow with these tasks, one at a time, waiting for each to finish:
