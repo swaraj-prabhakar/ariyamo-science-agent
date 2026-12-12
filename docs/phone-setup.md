@@ -23,11 +23,30 @@ Open **console.cloud.google.com** (Desktop site).
    Enable. Go back, search **YouTube Analytics API** → Enable.
 3. **API key:** APIs & Services → **Credentials** → **+ Create credentials → API key**.
    Copy it into your notes as `YOUTUBE_API_KEY`.
-4. **Consent screen** (APIs & Services → **OAuth consent screen**, sometimes called
-   "Google Auth Platform → Branding/Audience"):
-   - App name `Ariyamo Agent`, your email as support and developer contact, user type **External**.
-   - Under **Audience**, click **Publish app** so the status is **In production**.
-     **Important:** in "Testing", Google expires the login every 7 days and uploads stop.
+4. **Consent screen** (Google Auth Platform). Google only enables **Publish app** once the app has
+   a home page, a privacy policy and an authorized domain. The repo includes these pages; you just
+   switch them on:
+   1. **Turn on GitHub Pages:** GitHub repo (Desktop site) → **Settings → Pages** → Source:
+      **Deploy from a branch** → Branch **main**, folder **/docs** → Save. After 1–2 minutes this
+      opens: `https://swaraj-prabhakar.github.io/ariyamo-science-agent/`
+   2. **Branding page:** fill in:
+      - App name: `Ariyamo Agent`
+      - User support email: your Gmail (from the list)
+      - App logo: **leave empty** (uploading a logo makes Google demand full verification)
+      - Application home page: `https://swaraj-prabhakar.github.io/ariyamo-science-agent/`
+      - Privacy policy: `https://swaraj-prabhakar.github.io/ariyamo-science-agent/privacy.html`
+      - Terms of service: `https://swaraj-prabhakar.github.io/ariyamo-science-agent/terms.html`
+      - Authorized domains → **Add domain**: `swaraj-prabhakar.github.io`
+      - Developer contact email: your Gmail
+      - Tap **Save** at the bottom.
+   3. **Data access page:** don't add any scopes. The agent asks for them when you log in in step 4.
+   4. **Audience page:** user type **External** → **Publish app** → Confirm. It should now say
+      **In production**. Google may show "needs verification"; that's fine for your own use.
+      You'll just see an "unverified app" warning when you log in.
+   - **If Publish app is still greyed out,** read the message next to it and tell Claude what it says.
+     Or stay in **Testing**: add your Gmail under **Test users**, and know that the YouTube login
+     then expires every 7 days, so you'd redo step 4 and update `YT_REFRESH_TOKEN` weekly
+     (about 3 minutes). The `check` task tells you when it has expired.
 5. **OAuth client:** Credentials → **+ Create credentials → OAuth client ID**.
    - Application type: **Web application**.
    - Under **Authorized redirect URIs**, add exactly `https://developers.google.com/oauthplayground`
