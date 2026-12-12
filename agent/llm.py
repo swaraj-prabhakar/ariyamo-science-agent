@@ -41,7 +41,7 @@ _model_choice: dict[str, str] = {}
 # what each role needs from a model name: (must contain, must not contain, preferred words)
 _ROLES = {
     "text":      ((), ("tts", "image", "embed", "audio", "live", "veo", "imagen", "lyria", "aqa", "gemma", "robotics", "computer"), ("pro",)),
-    "text_fast": ((), ("tts", "image", "embed", "audio", "live", "veo", "imagen", "lyria", "aqa", "gemma", "robotics", "computer", "lite"), ("flash",)),
+    "text_fast": ((), ("tts", "image", "embed", "audio", "live", "veo", "imagen", "lyria", "aqa", "gemma", "robotics", "computer"), ("flash",)),
     "image":     (("image",), ("tts", "embed", "imagen"), ("flash",)),
     "tts":       (("tts",), (), ("flash",)),
 }
@@ -64,8 +64,11 @@ def models_for(role: str) -> list[str]:
     names = [n for n in available_models()
              if n.startswith("gemini") and all(w in n for w in need) and not any(w in n for w in avoid)]
     if role == "text":
-        names = [n for n in names if "pro" in n] or names
-    return sorted(set(names), key=lambda n: _rank(n, prefer), reverse=True)
+        names = [n for n in names if "pro" in n] or [n for n in names if "flash" in n] or names
+    if role == "text_fast":
+        names = [n for n in names if "flash" in n] or names
+    ranked = sorted(set(names), key=lambda n: _rank(n, prefer), reverse=True)
+    return [n for n in ranked if "lite" not in n] + [n for n in ranked if "lite" in n]  # lite = last resort
 
 
 def model(role: str) -> str:
@@ -92,6 +95,8 @@ def _retry(fn, tries=5):
             return fn()
         except Exception as e:  # rate limits / transient 5xx
             msg = str(e)
+            if "limit: 0" in msg or "limit:0" in msg:  # this model isn't in your plan: retrying won't help
+                raise
             if i == tries - 1 or not re.search(r"429|500|502|503|504|RESOURCE_EXHAUSTED|UNAVAILABLE|deadline", msg, re.I):
                 raise
             wait = 2 ** i * 5
@@ -108,16 +113,17 @@ def _generate(role: str, contents, conf):
         try:
             return _retry(lambda: client().models.generate_content(model=name, contents=contents, config=conf))
         except Exception as e:
-            if not re.search(r"404|NOT_FOUND|no longer available|not supported for generateContent", str(e)):
+            if not re.search(r"404|NOT_FOUND|no longer available|not supported for generateContent|429|RESOURCE_EXHAUSTED", str(e)):
                 raise
             tried.append(name)
             try:
-                nxt = [n for n in models_for(role) if n not in tried]
+                other = {"text": ["text_fast"], "text_fast": ["text"]}.get(role, [])
+                nxt = [n for r in [role, *other] for n in models_for(r) if n not in tried]
             except Exception:
                 nxt = []
-            if not nxt or len(tried) >= 4:
+            if not nxt or len(tried) >= 6:
                 raise
-            print(f"  model {name} unavailable ({str(e)[:80]}); trying {nxt[0]}")
+            print(f"  model {name} unavailable ({str(e)[:160]}); trying {nxt[0]}")
             _model_choice[role] = nxt[0]
 
 

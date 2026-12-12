@@ -128,7 +128,11 @@ def check():
         line(True, "Gemini API key (Google AI Studio)", r.strip()[:30])
         print(f"      scripts: {llm.model('text')} | small jobs: {llm.model('text_fast')} | images: {llm.model('image')}")
     except Exception as e:
-        line(False, "Gemini API key (Google AI Studio)", str(e)[:300])
+        line(False, "Gemini API key (Google AI Studio)", str(e)[:900])
+        try:
+            print("      models your key lists:", ", ".join(n for n in llm.available_models() if n.startswith("gemini")))
+        except Exception:
+            pass
     try:
         import tempfile
         with tempfile.TemporaryDirectory() as d:
