@@ -89,18 +89,62 @@ def model(role: str) -> str:
     return pick
 
 
-def _retry(fn, tries=5):
+class DailyQuota(RuntimeError):
+    """AI Studio's per-day request quota for a model is used up; it resets at midnight Pacific time."""
+
+
+# Requests per minute we allow ourselves per role. Defaults sit under AI Studio's free tier;
+# raise them in config.yaml (gemini_rpm) once billing is on. A per-minute 429 lowers them for the run.
+_RPM_DEFAULT = {"text": 8, "text_fast": 8, "tts": 3, "image": 2}
+_last_call: dict[str, float] = {}
+_rpm: dict[str, float] = {}
+
+
+def _pace(role: str):
+    """Space requests so a role never goes over its requests-per-minute."""
+    rpm = _rpm.get(role) or float((cfg.get("gemini_rpm") or {}).get(role, _RPM_DEFAULT.get(role, 8)))
+    _rpm[role] = rpm
+    gap = 60.0 / max(rpm, 0.1)
+    wait = _last_call.get(role, 0) + gap - time.monotonic()
+    if wait > 0:
+        time.sleep(wait)
+    _last_call[role] = time.monotonic()
+
+
+def quota_info(e: Exception) -> dict:
+    """What a 429 says: which quota (per minute / per day / tokens), and how long to wait."""
+    msg = str(e)
+    det = json.dumps(getattr(e, "details", None) or {}, default=str) + msg
+    ids = re.findall(r"quotaId['\"]?\s*[:=]\s*['\"]([\w-]+)", det)
+    delay = re.search(r"retryDelay['\"]?\s*[:=]\s*['\"]?([\d.]+)s", det) or re.search(r"retry in ([\d.]+)\s*s", det, re.I)
+    return {"quota": bool(re.search(r"429|RESOURCE_EXHAUSTED", msg)),
+            "per_day": any("PerDay" in q for q in ids),
+            "zero": bool(re.search(r"limit: ?0\b", det)),
+            "delay": float(delay.group(1)) if delay else None, "ids": ids}
+
+
+def _retry(fn, role: str = "text", tries: int = 8):
     for i in range(tries):
+        _pace(role)
         try:
             return fn()
-        except Exception as e:  # rate limits / transient 5xx
+        except Exception as e:
             msg = str(e)
-            if "limit: 0" in msg or "limit:0" in msg:  # this model isn't in your plan: retrying won't help
+            q = quota_info(e)
+            if q["zero"]:  # this model isn't in your plan at all: retrying won't help
                 raise
-            if i == tries - 1 or not re.search(r"429|500|502|503|504|RESOURCE_EXHAUSTED|UNAVAILABLE|deadline", msg, re.I):
+            if q["per_day"]:
+                raise DailyQuota(f"AI Studio daily quota used up for {role} ({', '.join(q['ids'])}); it resets at "
+                                 f"midnight Pacific time (1:30 pm India time). {msg[:200]}") from e
+            if i == tries - 1 or not (q["quota"] or re.search(r"500|502|503|504|UNAVAILABLE|deadline", msg, re.I)):
                 raise
-            wait = 2 ** i * 5
-            print(f"  gemini: {msg[:120]} -> retry in {wait}s")
+            if q["quota"]:  # per-minute limit: wait as long as Google asks, and slow this role down
+                _rpm[role] = max(0.5, _rpm.get(role, 4) * 0.7)
+                wait = min(max(q["delay"] or 30.0, 5.0) + 2, 120)
+            else:
+                wait = min(2 ** i * 5, 60)
+            print(f"  gemini {role}: {'rate limit' if q['quota'] else msg[:80]} -> waiting {wait:.0f}s"
+                  + (f" (now {_rpm[role]:.1f} requests/min)" if q["quota"] else ""))
             time.sleep(wait)
 
 
@@ -111,14 +155,14 @@ def _generate(role: str, contents, conf):
     while True:
         name = model(role)
         try:
-            return _retry(lambda: client().models.generate_content(model=name, contents=contents, config=conf))
+            return _retry(lambda: client().models.generate_content(model=name, contents=contents, config=conf), role)
         except Exception as e:
             gone = re.search(r"404|NOT_FOUND|no longer available|not supported for generateContent", str(e))
-            quota = re.search(r"429|RESOURCE_EXHAUSTED", str(e))
-            if role == "tts" and quota and not gone:  # another TTS model would change the voice mid-video
-                raise RuntimeError("Gemini voice (TTS) quota is used up for now. The free tier allows only a small number of "
-                                   "speech requests per day; turn on billing for the Gemini API key, or try again tomorrow. "
-                                   + str(e)[:200]) from e
+            # each model has its own quota: text/images may move to another model, but the voice
+            # must not change model mid-video, so TTS quota errors go up to the caller
+            quota = isinstance(e, DailyQuota) or quota_info(e)["zero"]
+            if role == "tts" and not gone:
+                raise
             if not (gone or quota):
                 raise
             tried.append(name)

@@ -33,6 +33,7 @@ def _news(pillar: dict) -> str:
     """Recent news for this pillar via Google Search grounding (best effort)."""
     try:
         from google.genai import types
+        llm._pace("text_fast")
         r = llm.client().models.generate_content(
             model=llm.model("text_fast"),
             contents=f"List 12 surprising, verifiable stories or discoveries from the past 30 days about: {pillar['about']}. "

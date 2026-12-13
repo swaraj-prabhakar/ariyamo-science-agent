@@ -83,6 +83,14 @@ jobs:
       - name: Restore agent state
         run: bash deploy/ci_state.sh restore
 
+      # work on videos paused by AI Studio's daily quota (script, voice lines, Claude scenes)
+      - name: Restore paused work
+        uses: actions/cache/restore@v4
+        with:
+          path: output
+          key: wip-${{ github.run_id }}
+          restore-keys: wip-
+
       - name: YouTube credentials
         if: ${{ inputs.task != 'queue' }}
         env:
@@ -152,6 +160,17 @@ jobs:
       - name: Queue
         if: ${{ always() }}
         run: python -m agent queue | tail -30 >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Keep paused work for the next run
+        if: ${{ always() }}
+        run: python -m agent prune-output --yes
+
+      - name: Save paused work
+        if: ${{ always() }}
+        uses: actions/cache/save@v4
+        with:
+          path: output
+          key: wip-${{ github.run_id }}
 
       - name: Remove credentials
         if: ${{ always() }}

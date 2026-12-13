@@ -50,6 +50,7 @@ models:
                                     # to your key, the newest AI Studio TTS model is used instead.
                                     # `python -m agent voices` lists models and auditions voices.
   image: gemini-2.5-flash-image     # thumbnail art + "image" scenes
+  tts_batch_lines: 8                # narration lines per TTS request (fewer requests = fits free-tier limits)
   voice_speed: 1.25                 # narration tempo (1.0 = as generated; pitch is kept)
   voice: Orus                       # Gemini prebuilt voice (Charon/Fenrir/Orus = deep documentary)
   voice_style: >-
@@ -77,6 +78,15 @@ production:
 ci:
   minutes_per_long: 110        # one long video + its spin-off shorts
   minutes_per_short: 12
+
+# Requests per minute the agent allows itself on Google AI Studio, per job. These sit under the
+# free tier; raise them once billing is on. A per-minute 429 slows a job down for the rest of the run,
+# a per-day 429 pauses the video and the next run continues it.
+gemini_rpm:
+  text: 8
+  text_fast: 8
+  tts: 3
+  image: 2
 
 visuals:
   engine: claude                    # claude = Claude Code writes a 3D three.js scene for every line, using your

@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import json
 import random
+import re
 import subprocess
 import wave
 from pathlib import Path
@@ -34,29 +35,92 @@ def voice_speed() -> float:
     return float(cfg["models"].get("voice_speed", 1.0))
 
 
+def _silences(path, noise="-38dB", min_len=0.3) -> list[tuple[float, float]]:
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-af", f"silencedetect=noise={noise}:d={min_len}", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", r.stderr)]
+    ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", r.stderr)]
+    return list(zip(starts, ends))
+
+
+def _split_batch(raw: Path, texts: list[str], dests: list[Path]) -> bool:
+    """Cut one recording of several paragraphs at the pauses between them. Checks every piece's
+    length against its share of the text; returns False (nothing written) if they don't match."""
+    total, n = duration(raw), len(texts)
+    inner = [(a, b) for a, b in _silences(raw) if a > 0.15 and b < total - 0.15]
+    if len(inner) < n - 1:
+        return False
+    cuts = sorted((a + b) / 2 for a, b in sorted(inner, key=lambda s: s[1] - s[0], reverse=True)[:n - 1])
+    bounds = [0.0, *cuts, total]
+    chars = [max(1, len(t)) for t in texts]
+    for k in range(n):
+        share_t, share_a = chars[k] / sum(chars), (bounds[k + 1] - bounds[k]) / total
+        if not 0.45 <= share_a / share_t <= 2.2:
+            return False
+    for k, dest in enumerate(dests):
+        _ff("-i", raw, "-ss", f"{bounds[k]:.3f}", "-to", f"{bounds[k + 1]:.3f}", dest)
+    return True
+
+
+def _speak(texts: list[str], dests: list[Path]):
+    """Record several lines with as few TTS requests as the free-tier rate limits need:
+    one request for the batch, split at the pauses; if the split doesn't line up, halve the batch."""
+    if len(texts) == 1:
+        llm.speech_to_wav(texts[0], dests[0])
+        return
+    raw = dests[0].with_name(dests[0].stem + "_batch.wav")
+    style = (cfg["models"].get("voice_style", "") + " Read the paragraphs below in order. After each paragraph, "
+             "stop and stay completely silent for two full seconds before the next one.").strip()
+    llm.speech_to_wav("\n\n".join(texts), raw, style=style)
+    ok = _split_batch(raw, texts, dests)
+    raw.unlink(missing_ok=True)
+    if not ok:
+        print(f"  voice batch of {len(texts)} lines didn't split cleanly; recording it in halves")
+        h = len(texts) // 2
+        _speak(texts[:h], dests[:h])
+        _speak(texts[h:], dests[h:])
+
+
+def _batches(scenes, todo: list[int]) -> list[list[int]]:
+    """Consecutive lines of the same chapter, up to models.tts_batch_lines lines / ~1200 characters."""
+    size = int(cfg["models"].get("tts_batch_lines", 8))
+    out: list[list[int]] = []
+    for i in todo:
+        cur = out[-1] if out else None
+        if (cur and cur[-1] == i - 1 and len(cur) < size and scenes[i].get("chapter") == scenes[cur[-1]].get("chapter")
+                and sum(len(scenes[j]["narration"]) for j in cur) + len(scenes[i]["narration"]) <= 1200):
+            cur.append(i)
+        else:
+            out.append([i])
+    return out
+
+
 def narrate(scenes: list[dict], out_dir: Path, pad: float = 0.22) -> list[float]:
     """One audio file per scene so every shot is cut exactly to its line.
-    Returns per-scene durations in seconds (including a short breath pad)."""
+    Returns per-scene durations in seconds (including a short breath pad).
+    Lines already recorded (e.g. before a daily quota stop) are kept, so a re-run continues."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    durs = []
-    for i, sc in enumerate(scenes):
-        final = out_dir / f"line_{i:03d}.wav"
-        if not final.exists():
-            raw = out_dir / f"raw_{i:03d}.wav"
-            if llm.offline():  # silent placeholder at narration pace
-                secs = max(1.2, len((sc.get("subtitle") or sc["narration"]).split()) / 2.6 / voice_speed())
-                _ff("-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", f"{secs:.2f}", raw)
-            else:
-                llm.speech_to_wav(sc["narration"], raw)
-            # trim TTS silence at both ends, add a consistent breath at the end
+    final = [out_dir / f"line_{i:03d}.wav" for i in range(len(scenes))]
+    raw = [out_dir / f"raw_{i:03d}.wav" for i in range(len(scenes))]
+    todo = [i for i in range(len(scenes)) if not final[i].exists()]
+    groups = [[i] for i in todo] if llm.offline() else _batches(scenes, todo)
+    if todo and not llm.offline():
+        print(f"  voice: {len(todo)} lines in {len(groups)} TTS requests")
+    for g in groups:
+        if llm.offline():  # silent placeholder at narration pace
+            sc = scenes[g[0]]
+            secs = max(1.2, len((sc.get("subtitle") or sc["narration"]).split()) / 2.6 / voice_speed())
+            _ff("-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", f"{secs:.2f}", raw[g[0]])
+        else:
+            _speak([scenes[i]["narration"] for i in g], [raw[i] for i in g])
+        for i in g:  # trim TTS silence at both ends, speed up, add a consistent breath at the end
             trim = "" if llm.offline() else ("silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
                                              "silenceremove=start_periods=1:start_threshold=-45dB,areverse,")
             tempo = f"atempo={voice_speed():.3f}," if abs(voice_speed() - 1) > 0.01 and not llm.offline() else ""
-            _ff("-i", raw, "-af", f"{trim}{tempo}apad=pad_dur={pad},aresample=48000", "-ac", "1", final)
-            raw.unlink(missing_ok=True)
-        durs.append(duration(final))
-        print(f"  voice {i + 1}/{len(scenes)}  {durs[-1]:.1f}s")
-    return durs
+            _ff("-i", raw[i], "-af", f"{trim}{tempo}apad=pad_dur={pad},aresample=48000", "-ac", "1", final[i])
+            raw[i].unlink(missing_ok=True)
+        print(f"  voice {g[-1] + 1}/{len(scenes)}")
+    return [duration(f) for f in final]
 
 
 def concat_voice(out_dir: Path, n: int, dest: Path):

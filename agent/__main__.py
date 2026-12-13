@@ -25,7 +25,7 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import pipeline, scheduler, store
+from . import llm, pipeline, scheduler, store
 from .config import DATA, cfg
 
 
@@ -40,6 +40,13 @@ def _profile_age_days() -> float:
         return (datetime.now() - datetime.fromisoformat(when)).total_seconds() / 86400 if when else 1e9
     except Exception:
         return 1e9
+
+
+def _quota_notice(e):
+    msg = f"Paused: {e}. The next run after the reset continues where this one stopped."
+    print("\n" + msg)
+    if os.getenv("GITHUB_ACTIONS"):  # shows as a yellow note on the run page
+        print("::warning title=AI Studio daily quota::" + msg.replace("\n", " ")[:900])
 
 
 def autopilot(days: int = 7, max_uploads: int | None = None, budget_minutes: float | None = None):
@@ -61,6 +68,10 @@ def autopilot(days: int = 7, max_uploads: int | None = None, budget_minutes: flo
         if r["status"] in ("rendered", "approved") and not (Path(r["dir"]) / "final.mp4").exists():
             store.update(r["id"], status="failed", error="render files missing (runner was reset before upload)")
 
+    for r in store.list_(status="paused"):
+        if not Path(r["dir"]).exists():
+            store.update(r["id"], status="failed", error="paused work was lost (cache expired); starting fresh")
+
     # refresh the style profile monthly so the agent keeps learning
     if _profile_age_days() > 30:
         try:
@@ -80,20 +91,29 @@ def autopilot(days: int = 7, max_uploads: int | None = None, budget_minutes: flo
             return False
         return True
 
-    need_long = max(0, round(cfg["schedule"]["long_per_week"] * days / 7) - len(queued("long")))
-    for _ in range(need_long):
-        if not can_start("long"):
-            print("long video budget reached for this run; the next run continues")
-            break
-        pipeline.produce("long")
-        uploads_left -= cost["long"]
-    need_short = max(0, cfg["schedule"]["shorts_per_day"] * days - len(queued("short")))
-    for _ in range(need_short):
-        if not can_start("short"):
-            print("shorts budget reached for this run; the next run continues")
-            break
-        pipeline.produce("short")
-        uploads_left -= cost["short"]
+    try:
+        # first finish videos paused by AI Studio's daily quota (longs first)
+        for r in sorted(store.list_(status="paused"), key=lambda r: (r["kind"] != "long", r["created"])):
+            if not can_start(r["kind"]):
+                break
+            pipeline.produce(resume=r["id"])
+            uploads_left -= cost[r["kind"]]
+        need_long = max(0, round(cfg["schedule"]["long_per_week"] * days / 7) - len(queued("long")))
+        for _ in range(need_long):
+            if not can_start("long"):
+                print("long video budget reached for this run; the next run continues")
+                break
+            pipeline.produce("long")
+            uploads_left -= cost["long"]
+        need_short = max(0, cfg["schedule"]["shorts_per_day"] * days - len(queued("short")))
+        for _ in range(need_short):
+            if not can_start("short"):
+                print("shorts budget reached for this run; the next run continues")
+                break
+            pipeline.produce("short")
+            uploads_left -= cost["short"]
+    except llm.DailyQuota as e:
+        _quota_notice(e)  # stop making videos; still schedule/upload what is finished
 
     # give every unscheduled finished video a slot (longs first, then their shorts)
     for r in sorted(store.list_(status="rendered"), key=lambda r: r["kind"] != "long"):
@@ -148,7 +168,6 @@ def check():
     else:
         try:
             import tempfile
-            from pathlib import Path
             with tempfile.TemporaryDirectory() as tmp:
                 sysf = Path(tmp) / "s.txt"
                 sysf.write_text("Reply with exactly the word asked for.")
@@ -202,6 +221,7 @@ def main():
     au = sub.add_parser("autopilot"); au.add_argument("--days", type=int, default=7)
     au.add_argument("--max-uploads", type=int); au.add_argument("--budget-minutes", type=float)
     sub.add_parser("maintain")
+    po = sub.add_parser("prune-output"); po.add_argument("--yes", action="store_true")
     args = ap.parse_args()
 
     if args.cmd == "analyze":
@@ -252,8 +272,19 @@ def main():
         print(json.dumps(ideas.pick(args.kind), indent=2))
     elif args.cmd == "make":
         topic = {"topic": args.topic, "angle": args.angle, "working_title": args.topic} if args.topic else None
-        vid = pipeline.produce(args.kind, topic)
-        print(f"\nreview output/{vid}/final.mp4 then: python -m agent approve {vid}")
+        paused = [r for r in store.list_(status="paused", kind=args.kind) if Path(r["dir"]).exists()]
+        try:
+            if paused and not topic:
+                vid = pipeline.produce(resume=paused[0]["id"])
+            else:
+                vid = pipeline.produce(args.kind, topic)
+            print(f"\nreview output/{vid}/final.mp4 then: python -m agent approve {vid}")
+        except llm.DailyQuota as e:
+            _quota_notice(e)
+    elif args.cmd == "prune-output":
+        if not (args.yes or os.getenv("CI")):
+            sys.exit("deletes everything in output/ except paused videos; add --yes")
+        pipeline.prune_output()
     elif args.cmd == "slots":
         for t in scheduler.next_slots(args.kind, args.n):
             print(f"{t:%a %d %b %Y %H:%M %Z}")

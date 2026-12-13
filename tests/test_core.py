@@ -59,3 +59,25 @@ def test_pillar_rotation_follows_weights(monkeypatch):
     assert counts["Kerala stories and facts"] > counts["Space and physics"] > counts["Science of everyday life"] - 1
     assert counts["Space and physics"] <= 46 * 0.2  # space is one topic among many
     assert all(a != b for a, b in zip(history, history[1:]))  # no back-to-back repeats
+
+
+def test_quota_info_tells_daily_from_per_minute():
+    from agent import llm
+    day = Exception("429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'details': [{'@type': 'type.googleapis.com/google.rpc.QuotaFailure', "
+                    "'violations': [{'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier'}]}]}}")
+    minute = Exception("429 RESOURCE_EXHAUSTED. {'error': {'details': [{'violations': [{'quotaId': 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier'}]}, "
+                       "{'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '37s'}]}}")
+    assert llm.quota_info(day)["per_day"] and llm.quota_info(day)["quota"]
+    q = llm.quota_info(minute)
+    assert not q["per_day"] and q["delay"] == 37.0
+    assert llm.quota_info(Exception("limit: 0, model: x 429"))["zero"]
+
+
+def test_tts_batches_stay_within_chapter_and_size():
+    from agent import audio
+    from agent.config import cfg
+    cfg["models"]["tts_batch_lines"] = 3
+    scenes = [{"narration": "x" * 50, "chapter": c} for c in "aaaaabbc"]
+    groups = audio._batches(scenes, list(range(len(scenes))))
+    assert groups == [[0, 1, 2], [3, 4], [5, 6], [7]]
+    assert audio._batches(scenes, [0, 2, 3]) == [[0], [2, 3]]  # only consecutive missing lines share a request

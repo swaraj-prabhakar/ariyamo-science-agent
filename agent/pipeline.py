@@ -58,20 +58,35 @@ def _music_mood(topic: dict, vertical: bool) -> str:
     return base + (", driving pulse" if vertical else "")
 
 
-def produce(kind: str = "long", topic: dict | None = None, parent: str | None = None) -> str:
+def produce(kind: str = "long", topic: dict | None = None, parent: str | None = None, resume: str | None = None) -> str:
+    """Make one video. resume=<id> continues a video paused by AI Studio's daily quota:
+    the script, recorded voice lines and Claude scenes already made are reused."""
+    if resume:
+        row = store.get(resume)
+        vid, kind, parent, d = resume, row["kind"], row["parent"], Path(row["dir"])
+        topic = json.loads((d / "topic.json").read_text())
+        store.update(vid, status="scripted", error=None)
+        print(f"[{vid}] resuming: {topic.get('working_title') or topic['topic']}")
     vertical = kind == "short"
     P = cfg["production"][kind]
     W, H = P["width"], P["height"]
     prof = profile()
     brand = prof.get("brand", {})
-    topic = topic or ideas.pick(kind)
-    vid = f"{datetime.now():%Y%m%d-%H%M%S}-{kind}-{_slug(topic.get('working_title') or topic['topic'])}"
-    d = OUT / vid
-    d.mkdir(parents=True)
-    store.add(vid, kind, topic["topic"], d, parent=parent, pillar=topic.get("pillar"))
-    print(f"[{vid}] {topic.get('working_title') or topic['topic']}")
+    if not resume:
+        topic = topic or ideas.pick(kind)
+        vid = f"{datetime.now():%Y%m%d-%H%M%S}-{kind}-{_slug(topic.get('working_title') or topic['topic'])}"
+        d = OUT / vid
+        d.mkdir(parents=True)
+        (d / "topic.json").write_text(json.dumps(topic, ensure_ascii=False, indent=1))
+        store.add(vid, kind, topic["topic"], d, parent=parent, pillar=topic.get("pillar"))
+        print(f"[{vid}] {topic.get('working_title') or topic['topic']}")
     try:
-        script = scriptwriter.write_long(topic) if kind == "long" else scriptwriter.write_short(topic)
+        script0 = d / "script0.json"  # the script as written, before visuals are filled in
+        if script0.exists():
+            script = json.loads(script0.read_text())
+        else:
+            script = scriptwriter.write_long(topic) if kind == "long" else scriptwriter.write_short(topic)
+            script0.write_text(json.dumps(script, indent=2))
         (d / "script.json").write_text(json.dumps(script, indent=2))
         scenes = script["scenes"]
         store.update(vid, title=script["titles"][0])
@@ -160,9 +175,16 @@ def produce(kind: str = "long", topic: dict | None = None, parent: str | None = 
                 try:
                     produce("short", {"topic": f"{topic['topic']}: {angle}", "angle": angle, "working_title": angle,
                                       "pillar": topic.get("pillar")}, parent=vid)
+                except llm.DailyQuota as e:
+                    print(f"  short paused (daily quota): the next run continues it")
+                    break
                 except Exception as e:
                     print(f"  short failed: {e}")
         return vid
+    except llm.DailyQuota as e:
+        store.update(vid, status="paused", error=str(e)[:500])
+        print(f"  paused: {e}")
+        raise
     except Exception as e:
         store.update(vid, status="failed", error=str(e)[:500])
         raise
@@ -220,6 +242,22 @@ def upload(vid: str) -> str:
         youtube.add_to_playlist(yid, cfg["publishing"]["default_playlist"])
     print(f"  https://youtu.be/{yid}")
     return yid
+
+
+def prune_output():
+    """CI only: keep just the paused videos' work (script, voice lines, scenes) for the next run."""
+    import shutil
+    if not OUT.exists():
+        return
+    for p in OUT.iterdir():
+        row = store.get(p.name) if p.is_dir() else None
+        if row and row["status"] == "paused":
+            for big in ("shots", "picture.mp4", "final.mp4", "mix.wav", "music.wav", "voice.wav"):
+                t = p / big
+                shutil.rmtree(t, ignore_errors=True) if t.is_dir() else t.unlink(missing_ok=True)
+            print(f"  keeping paused work: {p.name}")
+        elif p.is_dir():
+            shutil.rmtree(p, ignore_errors=True)
 
 
 def maintain():

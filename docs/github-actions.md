@@ -102,6 +102,13 @@ First run order:
 - **Time:** one long video (~9 min) with its 3 Shorts takes about 1.5–2 hours on a GitHub
   runner. Two daily runs give 14 runs a week, against the 4 long videos and 14 Shorts a week
   that are needed, so there's plenty of slack for retries.
+- **AI Studio (Gemini) rate limits:** the free tier limits requests per minute and per day for
+  each model. The agent keeps under the per-minute limits (`gemini_rpm` in `config.yaml`; when
+  Google still answers 429 it waits the delay Google gives and slows down), records 8 narration
+  lines per voice request (`models.tts_batch_lines`), and when a **daily** limit runs out it pauses
+  the video: the script, recorded lines and Claude scenes are kept in the Actions cache and the next
+  run (after the reset at midnight Pacific, 1:30 pm IST) continues from there. The run page shows a
+  yellow "AI Studio daily quota" note when that happens. With billing on, raise `gemini_rpm`.
 - **YouTube API quota:** the default project quota is 10,000 units a day. Historically an upload
   cost about 1,600 units, so 4 uploads ≈ 6,400. Check *Google Cloud → YouTube Data API → Quotas*
   for your current numbers. If you hit the limit, lower `max_uploads` or request more quota.
