@@ -142,7 +142,7 @@ def check():
         nonlocal ok
         ok &= bool(good)
         print(f"{'OK  ' if good else 'FAIL'}  {what}" + (f": {detail}" if detail else ""))
-    from . import llm, youtube
+    from . import youtube
     try:
         r = llm.text("Reply with the single word: ready", fast=True, temperature=0)
         line(True, "Gemini API key (Google AI Studio)", r.strip()[:30])
@@ -235,7 +235,6 @@ def main():
             print(f"{n['name']:28} {n.get('why', '')}" + (f"   ⚠ {n['clash']}" if n.get("clash") else ""))
         print('\nput your choice in config.yaml -> channel.name, then run: python -m agent branding')
     elif args.cmd == "voices":
-        from . import llm
         from .config import OUT
         print("AI Studio TTS models for your key:", ", ".join(llm.tts_models()) or "none found")
         print("using:", llm._tts_model())
