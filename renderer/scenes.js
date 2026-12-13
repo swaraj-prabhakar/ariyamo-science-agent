@@ -344,6 +344,17 @@ S.image = (ctx, P) => { // AI-generated still, animated as 2.5D: slow push + par
     dust.rotation.y = t * .03; ctx.camera.position.set(0, 0, 0); ctx.camera.lookAt(0, 0, -1); };
 };
 
+// Scene code written by Claude for one shot (agent/scenegen.py). The code is the body of
+// function (THREE, ctx, P, H) and must return update(t). H = the helpers above.
+const H = { ease, col, glowSprite, starField, nebula, cameraRig, NOISE, mulberry32 };
+let lastError = null;
+S.custom = (ctx, P) => {
+  const make = new Function('THREE', 'ctx', 'P', 'H', '"use strict";\n' + P.code);
+  const upd = make(THREE, ctx, P, H);
+  if (typeof upd !== 'function') throw new Error('scene code must return a function update(t)');
+  return upd;
+};
+
 // ---------- overlay (DOM text, captured with the canvas) ----------
 function buildOverlay(ov, root) {
   root.innerHTML = '';
@@ -387,7 +398,20 @@ window.setup = async (spec, W, H) => {
   if (spec.type === 'image') ctx.texture = await new THREE.TextureLoader().loadAsync(P.src);
   const overlayUpd = buildOverlay(spec.overlay, ovRoot);
   const build = S[spec.type] || S.particles;
-  const upd = build(ctx, P);
+  let upd;
+  lastError = null;
+  try { upd = build(ctx, P); }
+  catch (e) {  // broken generated code: report it, and still render something
+    lastError = 'setup: ' + (e && e.stack || e);
+    if (spec.strict) throw e;
+    while (scene.children.length) scene.remove(scene.children[0]);
+    ovRoot.querySelectorAll('.tag').forEach((el) => el.remove()); ctx.tags.length = 0;
+    upd = S.particles(ctx, P);
+  }
+  if (spec.type === 'custom') {
+    const inner = upd;
+    upd = (t) => { try { inner(t); } catch (e) { lastError = 't=' + t.toFixed(2) + ': ' + (e && e.stack || e); if (spec.strict) throw e; } };
+  }
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), spec.bloom ?? 0.75, 0.5, 0.55));
@@ -406,5 +430,6 @@ window.renderAt = (t) => {
   st.composer.render();
   return true;
 };
+window.sceneError = () => lastError;
 window.sceneTypes = Object.keys(S);
 window.ready = true;

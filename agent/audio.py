@@ -29,6 +29,11 @@ def _pcm_to_wav(pcm: bytes, path: Path, rate=24000, ch=1):
         w.setnchannels(ch); w.setsampwidth(2); w.setframerate(rate); w.writeframes(pcm)
 
 
+def voice_speed() -> float:
+    """Narration tempo (config models.voice_speed; 1.25 = 25% faster, pitch unchanged)."""
+    return float(cfg["models"].get("voice_speed", 1.0))
+
+
 def narrate(scenes: list[dict], out_dir: Path, pad: float = 0.22) -> list[float]:
     """One audio file per scene so every shot is cut exactly to its line.
     Returns per-scene durations in seconds (including a short breath pad)."""
@@ -39,14 +44,15 @@ def narrate(scenes: list[dict], out_dir: Path, pad: float = 0.22) -> list[float]
         if not final.exists():
             raw = out_dir / f"raw_{i:03d}.wav"
             if llm.offline():  # silent placeholder at narration pace
-                secs = max(1.2, len((sc.get("subtitle") or sc["narration"]).split()) / 2.6)
+                secs = max(1.2, len((sc.get("subtitle") or sc["narration"]).split()) / 2.6 / voice_speed())
                 _ff("-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", f"{secs:.2f}", raw)
             else:
                 llm.speech_to_wav(sc["narration"], raw)
             # trim TTS silence at both ends, add a consistent breath at the end
             trim = "" if llm.offline() else ("silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
                                              "silenceremove=start_periods=1:start_threshold=-45dB,areverse,")
-            _ff("-i", raw, "-af", f"{trim}apad=pad_dur={pad},aresample=48000", "-ac", "1", final)
+            tempo = f"atempo={voice_speed():.3f}," if abs(voice_speed() - 1) > 0.01 and not llm.offline() else ""
+            _ff("-i", raw, "-af", f"{trim}{tempo}apad=pad_dur={pad},aresample=48000", "-ac", "1", final)
             raw.unlink(missing_ok=True)
         durs.append(duration(final))
         print(f"  voice {i + 1}/{len(scenes)}  {durs[-1]:.1f}s")

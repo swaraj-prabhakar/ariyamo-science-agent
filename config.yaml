@@ -50,6 +50,7 @@ models:
                                     # to your key, the newest AI Studio TTS model is used instead.
                                     # `python -m agent voices` lists models and auditions voices.
   image: gemini-2.5-flash-image     # thumbnail art + "image" scenes
+  voice_speed: 1.25                 # narration tempo (1.0 = as generated; pitch is kept)
   voice: Orus                       # Gemini prebuilt voice (Charon/Fenrir/Orus = deep documentary)
   voice_style: >-
     Speak in natural, conversational Malayalam with a Kerala accent, like a calm,
@@ -76,6 +77,15 @@ production:
 ci:
   minutes_per_long: 110        # one long video + its spin-off shorts
   minutes_per_short: 12
+
+visuals:
+  engine: claude                    # claude = Claude writes a 3D three.js scene for every line (needs the
+                                    # ANTHROPIC_API_KEY secret); builtin = the fixed scene library
+  model: claude-opus-5-5            # claude-sonnet-5-5 costs about half
+  effort: medium                    # low | medium | high: more = better scenes, more tokens
+  workers: 4                        # scenes written in parallel
+  fix_rounds: 2                     # times a failing scene goes back to Claude with the error
+  max_ms_per_frame: 1500            # scenes slower than this on the CI machine are sent back to simplify
 
 render:
   fps: 30

@@ -9,6 +9,7 @@ import functools
 import http.server
 import json
 import os
+import re
 import socketserver
 import subprocess
 import threading
@@ -133,3 +134,60 @@ def still(spec: dict, out: str | Path, width: int, height: int, t: float = 2.0) 
         page.screenshot(path=str(out), type="png")
         browser.close()
     return Path(out)
+
+
+def test_scene(spec: dict, width: int, height: int, prod_pixels: int, samples: int = 4) -> dict:
+    """Try a shot at low resolution before the real render. Returns
+    {ok, error, ms, est_ms, frames: [PIL images]}: catches JS exceptions, shader compile
+    errors, blank/black frames, frames that never change, and scenes too slow for CI."""
+    import io
+    import time
+    from PIL import Image, ImageStat
+    from playwright.sync_api import sync_playwright
+
+    port = _serve_root()
+    spec = {**spec, "strict": True}
+    dur = float(spec.get("duration", 6))
+    times = [round(dur * f, 3) for f in ([0.02, 0.35, 0.7, 0.97] if samples >= 4 else [0.05, 0.9])]
+    res = {"ok": False, "error": None, "ms": 0.0, "est_ms": 0.0, "frames": []}
+    logs: list[str] = []
+    with sync_playwright() as pw:
+        browser = _launch(pw)
+        try:
+            page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
+            page.on("console", lambda m: logs.append(m.text) if m.type in ("error", "warning") else None)
+            page.on("pageerror", lambda e: logs.append(f"pageerror: {e}"))
+            page.goto(f"http://127.0.0.1:{port}/renderer/index.html")
+            page.wait_for_function("window.ready === true", timeout=30000)
+            page.evaluate("([s,w,h]) => window.setup(s,w,h)", [spec, width, height])
+            page.evaluate("t => window.renderAt(t)", 0.0)  # warm-up: shader compile
+            spent = []
+            for t in times:
+                t0 = time.perf_counter()
+                page.evaluate("t => window.renderAt(t)", t)
+                shot = page.screenshot(type="jpeg", quality=85)
+                spent.append(time.perf_counter() - t0)
+                res["frames"].append(Image.open(io.BytesIO(shot)).convert("RGB"))
+        except Exception as e:
+            res["error"] = str(e).split("Call log:")[0].strip()[:1500]
+        finally:
+            browser.close()
+    bad = [m for m in logs if re.search(r"Shader Error|ERROR:|pageerror|THREE\.WebGL|is not defined|TypeError", m)]
+    if not res["error"] and bad:
+        res["error"] = "\n".join(bad)[:1500]
+    if res["error"]:
+        return res
+    res["ms"] = 1000 * sum(spent) / len(spent)
+    res["est_ms"] = res["ms"] * max(1.0, prod_pixels / (width * height)) ** 0.8
+    stats = [ImageStat.Stat(f.convert("L")) for f in res["frames"]]
+    if max(s.mean[0] for s in stats) < 6:
+        res["error"] = "every test frame is black: the subject is not lit, not in front of the camera, or behind the near/far planes"
+    elif max(s.stddev[0] for s in stats) < 3:
+        res["error"] = "every test frame is a flat single colour: nothing visible in the shot"
+    else:
+        from PIL import ImageChops
+        diffs = [ImageStat.Stat(ImageChops.difference(a, b).convert("L")).mean[0] for a, b in zip(res["frames"], res["frames"][1:])]
+        if max(diffs) < 0.4:
+            res["error"] = "the frames do not change over time: animate the camera and/or the subject"
+    res["ok"] = res["error"] is None
+    return res

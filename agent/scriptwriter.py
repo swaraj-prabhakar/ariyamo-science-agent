@@ -44,7 +44,7 @@ from legend or folklore ("the legend says...") and stay respectful of every comm
 def write_long(topic: dict) -> dict:
     p = profile()
     minutes = p.get("long", {}).get("target_minutes") or cfg["production"]["long"]["target_minutes"]
-    words = int(minutes * p.get("pacing_wpm", 150))
+    words = int(minutes * p.get("pacing_wpm", 150) * float(cfg["models"].get("voice_speed", 1.0)))  # faster voice = more words for the same length
     if llm.offline():
         return _demo(long=True)
     prompt = f"""Write a {minutes}-minute video (~{words} words of narration) about:
@@ -85,7 +85,7 @@ def write_short(topic: dict) -> dict:
     secs = p.get("short", {}).get("target_seconds") or cfg["production"]["short"]["target_seconds"]
     if llm.offline():
         return _demo(long=False)
-    prompt = f"""Write a YouTube Short (~{secs} seconds, ~{int(secs * 2.7)} words) about:
+    prompt = f"""Write a YouTube Short (~{secs} seconds, ~{int(secs * 2.7 * float(cfg["models"].get("voice_speed", 1.0)))} words) about:
 TOPIC: {topic['topic']}   ANGLE: {topic.get('angle', '')}
 Structure: {json.dumps(p['short']['structure'])}
 Scenes are 1 sentence each (2-4 seconds). Visual changes every scene. The first scene carries a

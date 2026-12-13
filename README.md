@@ -100,6 +100,10 @@ cp .env.example .env                      # fill in the keys below
 ```
 
 1. **Gemini key** (Google AI Studio, https://aistudio.google.com/apikey) → `GEMINI_API_KEY`.
+1. **Claude key** (https://console.anthropic.com → API keys) → `ANTHROPIC_API_KEY`. Claude plans every
+   shot and writes a custom three.js scene for each narration line (`agent/scenegen.py`); each scene is
+   test-rendered and sent back to Claude if it errors, is blank, frozen or too slow. Optional: without it
+   the built-in scene library is used.
    Check the model names in `config.yaml` → `models:` against AI Studio, since they change often.
 2. **YouTube Data API key** (Google Cloud Console → enable *YouTube Data API v3* and
    *YouTube Analytics API* → Credentials → API key) → `YOUTUBE_API_KEY`.

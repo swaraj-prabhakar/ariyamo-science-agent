@@ -45,6 +45,7 @@ GitHub repo → **Settings → Secrets and variables → Actions → New reposit
 | Name | Value |
 |---|---|
 | `GEMINI_API_KEY` | from https://aistudio.google.com/apikey |
+| `ANTHROPIC_API_KEY` | from https://console.anthropic.com → API keys (Claude writes the 3D scenes; optional) |
 | `YOUTUBE_API_KEY` | from step 1.2 |
 | `YT_TOKEN_JSON` | the whole content of `secrets/token.json` |
 

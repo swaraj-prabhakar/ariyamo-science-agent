@@ -95,9 +95,19 @@ def make(script: dict, out_dir: Path, vertical=False) -> list[Path]:
     ai = _bg_from_ai(th.get("image_prompt") or script["titles"][0], out_dir / "thumb_bg_ai.png", "9:16" if vertical else "16:9")
     if ai:
         bgs.append(ai)
+    # Claude-written 3D scenes of this video make the most on-topic backgrounds: the hook shot + one from the middle
+    custom = [sc["visual"] for sc in script.get("scenes", []) if (sc.get("visual") or {}).get("type") == "custom"]
+    picks = [custom[k] for k in sorted({0, len(custom) // 2})] if custom else []
+    for j, v in enumerate(picks):
+        try:
+            bgs.append(still({"type": "custom", "params": v["params"], "duration": 8, "seed": 11 + j, "accent": accent,
+                              "fov": 55 if vertical else 45}, out_dir / f"thumb_bg_scene{j}.png", *size, t=5.5))
+        except Exception as e:
+            print(f"  thumbnail still failed: {str(e)[:80]}")
     sc = th.get("scene") or {"type": "black_hole"}
-    bgs.append(still({"type": sc.get("type"), "params": sc.get("params", {}), "duration": 6, "seed": 11,
-                      "accent": accent}, out_dir / "thumb_bg_3d.png", *size, t=4.5))
+    if len(bgs) < 2:
+        bgs.append(still({"type": sc.get("type"), "params": sc.get("params", {}), "duration": 6, "seed": 11,
+                          "accent": accent}, out_dir / "thumb_bg_3d.png", *size, t=4.5))
     layouts = ["bottom"] if vertical else ["left", "right", "bottom"]
     outs = []
     for i in range(3):

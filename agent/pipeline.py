@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import audio, captions, ideas, llm, scheduler, scriptwriter, store, thumbnail, youtube
+from . import audio, captions, ideas, llm, scheduler, scriptwriter, store, thumbnail, youtube, scenegen
 from .config import OUT, ROOT, cfg, profile
 from .render import render_shots
 
@@ -51,6 +51,13 @@ def _images(scenes, d: Path, vertical: bool):
             v.setdefault("overlay", None)
 
 
+def _music_mood(topic: dict, vertical: bool) -> str:
+    about = (topic.get("pillar") or "") + " " + topic.get("topic", "")
+    space = any(w in about.lower() for w in ("space", "cosmos", "planet", "star", "galaxy", "black hole", "universe"))
+    base = "mysterious, awe, deep space ambience" if space else "cinematic documentary underscore, wonder and curiosity, warm"
+    return base + (", driving pulse" if vertical else "")
+
+
 def produce(kind: str = "long", topic: dict | None = None, parent: str | None = None) -> str:
     vertical = kind == "short"
     P = cfg["production"][kind]
@@ -70,11 +77,18 @@ def produce(kind: str = "long", topic: dict | None = None, parent: str | None = 
         store.update(vid, title=script["titles"][0])
 
         (d / "images").mkdir(exist_ok=True)
-        _images(scenes, d / "images", vertical)
+        use_claude = scenegen.enabled()
+        if not use_claude:
+            _images(scenes, d / "images", vertical)
         durs = audio.narrate(scenes, d / "voice")
         total_voice = sum(durs)
 
         seed = int(hashlib.md5(vid.encode()).hexdigest()[:6], 16)
+        if use_claude:  # Claude writes a 3D scene for every line; failures keep the built-in visual
+            base = {"seed": seed, "accent": brand.get("accent"), "accent2": brand.get("accent2"), "fov": 55 if vertical else 45}
+            scenegen.generate(script, topic, durs, vertical, d, base, (W, H))
+            (d / "script.json").write_text(json.dumps(script, indent=2))
+            _images(scenes, d / "images", vertical)  # only scenes still marked "image"
         specs = []
         for i, (sc, dur) in enumerate(zip(scenes, durs)):
             v = sc["visual"]
@@ -97,7 +111,7 @@ def produce(kind: str = "long", topic: dict | None = None, parent: str | None = 
 
         # sound
         audio.concat_voice(d / "voice", len(scenes), d / "voice.wav")
-        music = audio.music_bed(total, d / "music.wav", mood="mysterious, awe, deep space" if not vertical else "tense, driving, mysterious", seed=seed)
+        music = audio.music_bed(total, d / "music.wav", mood=_music_mood(topic, vertical), seed=seed)
         starts, t = [], 0.0
         for sc, du in zip(scenes, durs):
             starts.append(t); t += du

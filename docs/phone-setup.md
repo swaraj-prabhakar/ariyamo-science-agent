@@ -14,6 +14,20 @@ have one) → name **Ariyamo Science** → handle **@ariyamoscience**.
 1. Open **aistudio.google.com/apikey** → sign in → **Create API key**.
 2. Copy it into your notes as `GEMINI_API_KEY`.
 
+### 2b. Claude key for the 3D visuals (3 min)
+Claude writes a custom 3D scene for every line of every video. The free Gemini key can't make
+images, so this is what makes the visuals match the topic.
+1. Open **console.anthropic.com** (Desktop site) → sign in or sign up.
+2. **Settings → Billing**: add a card and some credit (pay as you go). Optionally set a monthly
+   spend limit under **Limits**.
+3. **API keys → Create key** → name `ariyamo-github` → copy it into your notes as `ANTHROPIC_API_KEY`.
+
+Cost (estimate): a 9-minute video has ~65 scenes, about $5–8 with the default model
+(`visuals.model: claude-opus-5-5` in `config.yaml`); a Short is about $1–2. At 4 long videos +
+12 Shorts a week that is roughly $150–200 a month. `claude-sonnet-5-5` costs about half.
+Each run prints the exact token use and cost. Without this key the agent still works, using its
+built-in scene library.
+
 ## 3. Google Cloud: YouTube access (15 min)
 Open **console.cloud.google.com** (Desktop site).
 
@@ -76,6 +90,7 @@ Secrets and variables → Actions → New repository secret**. Add these five, o
 | Name | Value |
 |---|---|
 | `GEMINI_API_KEY` | step 2 |
+| `ANTHROPIC_API_KEY` | step 2b |
 | `YOUTUBE_API_KEY` | step 3.3 |
 | `YT_CLIENT_ID` | step 3.5 |
 | `YT_CLIENT_SECRET` | step 3.5 |
