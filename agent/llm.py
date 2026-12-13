@@ -139,9 +139,19 @@ def json_call(prompt, system: str | None = None, fast=False, temperature=0.9, im
     from google.genai import types
     contents = [types.Part.from_bytes(data=b, mime_type=m) for b, m in (images or [])] + [prompt]
     conf = types.GenerateContentConfig(system_instruction=system, temperature=temperature, response_mime_type="application/json")
-    raw = _generate("text_fast" if fast else "text", contents, conf).text
-    raw = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.M).strip()
-    return json.loads(raw)
+    last = None
+    for attempt in range(4):  # models sometimes return slightly broken JSON: repair, else ask again
+        raw = _generate("text_fast" if fast else "text", contents, conf).text or ""
+        raw = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.M).strip()
+        for cand in (raw, re.sub(r",\s*([}\]])", r"\1", raw)):  # second try: drop trailing commas
+            try:
+                return json.loads(cand)
+            except json.JSONDecodeError as e:
+                last = e
+        print(f"  gemini returned invalid JSON ({last}); asking again ({attempt + 1}/3)")
+        conf = types.GenerateContentConfig(system_instruction=system, temperature=max(0.2, temperature - 0.3),
+                                           response_mime_type="application/json")
+    raise last
 
 
 def tts_models() -> list[str]:
