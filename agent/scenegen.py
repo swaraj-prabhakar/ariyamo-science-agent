@@ -149,6 +149,7 @@ H (helpers):
   rebuilds (update attributes in place, or move/rotate/scale objects).
 - Never use THREE.Geometry, THREE.Face3 or other removed APIs; no 3D text geometry (no fonts).
 - Don't touch document, window or the renderer except ctx.tag. Don't add post-processing passes.
+- THREE, ctx, P and H are the function's parameters: never declare variables with those names.
 
 # Make it look good
 - The subject must be concrete and recognisable: model the actual thing the line talks about from
@@ -285,6 +286,23 @@ def _code_of(text: str) -> str | None:
     return max(m, key=len).strip() if m else None
 
 
+_budget = None
+
+
+def _frame_budget(spec_base, tw, th, prod_pixels) -> float:
+    """ms-per-frame budget for this machine: the reference scene (the example in the prompt)
+    times visuals.max_cost_vs_example (default 2.5), so a slower CI runner isn't held to a
+    budget measured somewhere faster. visuals.max_ms_per_frame is the floor."""
+    global _budget
+    if _budget is None:
+        from .render import test_scene
+        ref = _code_of(SCENE_SYSTEM.split("# Example")[1])
+        r = test_scene({**spec_base, "type": "custom", "params": {"code": ref}, "duration": 8}, tw, th, prod_pixels)
+        _budget = max(float(_conf("max_ms_per_frame", 1500)), r["est_ms"] * float(_conf("max_cost_vs_example", 2.5)))
+        print(f"  frame budget on this machine: {_budget:.0f} ms (reference scene {r['est_ms']:.0f} ms)")
+    return _budget
+
+
 def write_scene(i, sc, plans, vertical, dur, spec_base, prod_wh, cache: Path) -> str | None:
     """Ask Claude for one scene, test it, send failures back. Returns working code or None."""
     from .render import test_scene
@@ -295,6 +313,7 @@ def write_scene(i, sc, plans, vertical, dur, spec_base, prod_wh, cache: Path) ->
     tw, th = (288, 512) if vertical else (512, 288)
     sysf = cache / "scene_system.txt"
     prompt, session = _scene_prompt(i, sc, plans[i], plans, vertical, dur), None
+    best = None  # (est_ms, code): fastest version that rendered fine but was over budget
     for attempt in range(1 + _conf("fix_rounds", 2)):
         answer, session = _claude(sysf, prompt, cache, resume=session, tools="Read" if session else "")
         code = _code_of(answer if isinstance(answer, str) else "")
@@ -302,12 +321,14 @@ def write_scene(i, sc, plans, vertical, dur, spec_base, prod_wh, cache: Path) ->
             prompt = "Answer with the complete scene code in one ```js block."
             continue
         with _test_lock:
+            budget = _frame_budget(spec_base, tw, th, prod_wh[0] * prod_wh[1])
             res = test_scene({**spec_base, "type": "custom", "params": {"code": code}, "duration": dur},
                              tw, th, prod_wh[0] * prod_wh[1])
-        budget = _conf("max_ms_per_frame", 1500)
         if res["ok"] and res["est_ms"] > budget:
+            if best is None or res["est_ms"] < best[0]:
+                best = (res["est_ms"], code)
             res["ok"], res["error"] = False, (f"too slow: about {res['est_ms']:.0f} ms per frame at full size on the "
-                                              f"render machine (budget {budget} ms). Simplify geometry, particle counts or shaders.")
+                                              f"render machine (budget {budget:.0f} ms). Simplify geometry, particle counts or shaders.")
         if res["ok"]:
             out.write_text(code)
             return code
@@ -318,6 +339,10 @@ def write_scene(i, sc, plans, vertical, dur, spec_base, prod_wh, cache: Path) ->
             res["frames"][-1].save(frame, quality=80)
             prompt += f"The last test frame is {frame.name} in the current folder; look at it with Read.\n"
         prompt += "Fix it and send the full corrected scene in one ```js block."
+    if best and best[0] <= 2 * budget:  # works, just slow: better than an off-topic built-in shot
+        print(f"  scene {i + 1}: keeping the version at {best[0]:.0f} ms per frame")
+        out.write_text(best[1])
+        return best[1]
     return None
 
 

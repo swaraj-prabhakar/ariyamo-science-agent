@@ -85,7 +85,8 @@ visuals:
   effort: medium                    # low | medium | high: more = better scenes, more tokens
   workers: 4                        # scenes written in parallel
   fix_rounds: 2                     # times a failing scene goes back to Claude with the error
-  max_ms_per_frame: 1500            # scenes slower than this on the CI machine are sent back to simplify
+  max_ms_per_frame: 1500            # frame budget floor; the real budget is measured on each machine:
+  max_cost_vs_example: 2.5          # ...a scene may cost up to 2.5x the reference scene there
 
 render:
   fps: 30

@@ -113,7 +113,13 @@ def _generate(role: str, contents, conf):
         try:
             return _retry(lambda: client().models.generate_content(model=name, contents=contents, config=conf))
         except Exception as e:
-            if not re.search(r"404|NOT_FOUND|no longer available|not supported for generateContent|429|RESOURCE_EXHAUSTED", str(e)):
+            gone = re.search(r"404|NOT_FOUND|no longer available|not supported for generateContent", str(e))
+            quota = re.search(r"429|RESOURCE_EXHAUSTED", str(e))
+            if role == "tts" and quota and not gone:  # another TTS model would change the voice mid-video
+                raise RuntimeError("Gemini voice (TTS) quota is used up for now. The free tier allows only a small number of "
+                                   "speech requests per day; turn on billing for the Gemini API key, or try again tomorrow. "
+                                   + str(e)[:200]) from e
+            if not (gone or quota):
                 raise
             tried.append(name)
             try:
@@ -175,9 +181,15 @@ def speech(text_: str, voice: str | None = None, style: str | None = None) -> tu
         speech_config=types.SpeechConfig(voice_config=types.VoiceConfig(
             prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice))),
     )
-    r = _generate("tts", prompt, conf)
-    part = r.candidates[0].content.parts[0].inline_data
-    return part.data, (part.mime_type or "audio/L16;rate=24000")
+    for attempt in range(3):  # TTS now and then returns an empty answer: ask again
+        r = _generate("tts", prompt, conf)
+        cand = (r.candidates or [None])[0]
+        parts = (cand.content.parts if cand and cand.content else None) or []
+        part = next((p.inline_data for p in parts if getattr(p, "inline_data", None) and p.inline_data.data), None)
+        if part:
+            return part.data, (part.mime_type or "audio/L16;rate=24000")
+        print(f"  tts returned no audio (finish: {getattr(cand, 'finish_reason', None)}); retrying")
+    raise RuntimeError("Gemini TTS returned no audio for this line 3 times")
 
 
 def speech_to_wav(text_: str, dest, voice: str | None = None, style: str | None = None):

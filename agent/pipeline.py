@@ -228,7 +228,8 @@ def maintain():
     for r in store.list_(status="uploaded"):
         if not r["youtube_id"] or (r["publish_at"] and datetime.fromisoformat(r["publish_at"]) > now):
             continue
-        meta = json.loads((Path(r["dir"]) / "meta.json").read_text())
+        mf = Path(r["dir"]) / "meta.json"
+        meta = json.loads(mf.read_text()) if mf.exists() else {}  # CI runs don't keep rendered files
         if not r["commented"] and meta.get("pinned_comment"):
             try:
                 youtube.post_comment(r["youtube_id"], meta["pinned_comment"])
