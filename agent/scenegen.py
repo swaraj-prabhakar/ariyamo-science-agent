@@ -1,87 +1,104 @@
 """3D visuals written by Claude: one custom three.js scene per narration line.
 
-1. A "visual director" call plans every shot of the video at once (so shots fit the
+Claude runs through the Claude Code CLI (`claude -p`) logged in with your Claude
+subscription (CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`); no API key is used.
+
+1. A "visual director" request plans every shot of the video at once (so shots fit the
    line, follow each other, and never repeat).
 2. For each shot Claude writes the scene code (the body of a function that builds the
    scene and returns update(t)). The renderer runs it as scene type "custom".
 3. Every scene is test-rendered at low resolution; errors, black/flat/frozen frames and
-   scenes too slow for the CI machine go back to Claude to fix (up to 2 rounds). A scene
-   that still fails keeps the script's built-in visual.
+   scenes too slow for the CI machine go back to Claude (same conversation, with the test
+   frame to look at) to fix, up to 2 rounds. A scene that still fails keeps the script's
+   built-in visual. If the subscription's usage limit is reached, the remaining scenes
+   use built-in visuals too.
 
-Needs ANTHROPIC_API_KEY. Generated code is cached in output/<video>/scenes/, so a re-run
-of the same video costs nothing.
+Generated code is cached in output/<video>/scenes/, so a re-run of the same video costs nothing.
 """
 from __future__ import annotations
 
-import base64
-import io
 import json
 import os
 import re
+import shutil
+import subprocess
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .config import cfg
 
-_client = None
 _lock = threading.Lock()
 _test_lock = threading.Lock()  # one test render at a time, so frame timings aren't skewed by each other
-_usage = {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0}
-
-# USD per million tokens (input, output) for the cost line printed after each video
-_PRICES = {"claude-opus-5-5": (4, 20), "claude-sonnet-5-5": (2, 10), "claude-haiku-5-5": (0.1, 0.5),
-           "claude-fable-5-2": (8, 40)}
+_usage = {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0, "calls": 0}
+_limit_hit = threading.Event()
 
 
-def enabled() -> bool:
-    return bool(os.getenv("ANTHROPIC_API_KEY")) and cfg.get("visuals", {}).get("engine", "claude") == "claude"
+class UsageLimit(RuntimeError):
+    pass
 
 
 def _conf(key, default):
     return cfg.get("visuals", {}).get(key, default)
 
 
-def client():
-    global _client
-    if _client is None:
-        import anthropic
-        _client = anthropic.Anthropic(max_retries=4)  # reads ANTHROPIC_API_KEY
-    return _client
+def cli() -> str | None:
+    return shutil.which("claude")
+
+
+def enabled() -> bool:
+    return (_conf("engine", "claude") == "claude" and bool(os.getenv("CLAUDE_CODE_OAUTH_TOKEN")) and bool(cli()))
 
 
 def _model():
     return _conf("model", "claude-opus-5-5")
 
 
-def _call(system: str, messages: list, max_tokens: int = 32000, output_config: dict | None = None):
-    """One streamed request with adaptive thinking; refusals fall back server-side."""
-    model = _model()
-    kw = {}
-    if model in ("claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1", "claude-opus-5"):
-        kw = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
-    oc = {"effort": _conf("effort", "medium"), **(output_config or {})}
-    with client().beta.messages.stream(
-        model=model, max_tokens=max_tokens,
-        system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
-        thinking={"type": "adaptive"}, output_config=oc, messages=messages, **kw,
-    ) as stream:
-        msg = stream.get_final_message()
-    u = msg.usage
+def _env():
+    env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}  # subscription login only
+    env["DISABLE_AUTOUPDATER"] = "1"
+    return env
+
+
+def _claude(system_file: Path, prompt: str, cwd: Path, resume: str | None = None, schema: dict | None = None,
+            tools: str = "", timeout: int = 900) -> tuple[str | dict, str]:
+    """One headless Claude Code request. Returns (answer text or structured JSON, session id)."""
+    if _limit_hit.is_set():
+        raise UsageLimit("Claude usage limit reached earlier in this run")
+    cmd = [cli(), "-p", "--output-format", "json", "--model", _model(), "--effort", _conf("effort", "medium"),
+           "--system-prompt", system_file.read_text(), "--tools", tools]
+    if tools:
+        cmd += ["--allowedTools", tools]
+    if schema:
+        cmd += ["--json-schema", json.dumps(schema)]
+    if resume:
+        cmd += ["--resume", resume]
+    r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=cwd, env=_env(), timeout=timeout)
+    try:
+        out = json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {}
+    except (json.JSONDecodeError, IndexError):
+        out = {}
+    msg = str(out.get("result") or r.stderr or r.stdout)[:600]
+    u = out.get("usage") or {}
     with _lock:
-        _usage["input"] += u.input_tokens or 0
-        _usage["output"] += u.output_tokens or 0
-        _usage["cache_read"] += getattr(u, "cache_read_input_tokens", 0) or 0
-        _usage["cache_write"] += getattr(u, "cache_creation_input_tokens", 0) or 0
-    if msg.stop_reason == "refusal":
-        raise RuntimeError("Claude declined this scene")
-    if msg.stop_reason == "max_tokens":
-        raise RuntimeError("scene answer was cut off (max_tokens)")
-    return msg
-
-
-def _text(msg) -> str:
-    return "".join(b.text for b in msg.content if b.type == "text")
+        _usage["calls"] += 1
+        _usage["input"] += u.get("input_tokens", 0) or 0
+        _usage["output"] += u.get("output_tokens", 0) or 0
+        _usage["cache_read"] += u.get("cache_read_input_tokens", 0) or 0
+        _usage["cache_write"] += u.get("cache_creation_input_tokens", 0) or 0
+    if r.returncode != 0 or out.get("is_error") or not out:
+        stop = None
+        if re.search(r"usage limit|limit reached|rate.?limit|out of (extra )?usage|5-hour|weekly limit", msg, re.I):
+            stop = msg
+        elif re.search(r"auth|login|token|401|403", msg, re.I):  # a bad token fails every call: stop trying
+            stop = "Claude Code login failed (check the CLAUDE_CODE_OAUTH_TOKEN secret): " + msg
+        if stop:
+            first = not _limit_hit.is_set()
+            _limit_hit.set()
+            raise UsageLimit(stop if first else "Claude usage limit reached earlier in this run")
+        raise RuntimeError(msg)
+    answer = out.get("structured_output") if schema and out.get("structured_output") is not None else out.get("result", "")
+    return answer, out.get("session_id", "")
 
 
 # ---------------------------------------------------------------- prompts
@@ -205,7 +222,7 @@ so that each shot clearly shows what its line says, the shots flow as one story,
 alike."""
 
 
-def plan_shots(script: dict, topic: dict, vertical: bool) -> list[dict]:
+def plan_shots(script: dict, topic: dict, vertical: bool, cache: Path) -> list[dict]:
     scenes = script["scenes"]
     lines = [{"index": i, "chapter": sc.get("chapter"), "line": sc.get("subtitle") or sc.get("narration"),
               "writer_hint": {k: v for k, v in (sc.get("visual") or {}).items() if k in ("type", "params", "camera")},
@@ -238,9 +255,10 @@ comparisons); the writer_hint is only a suggestion. No two consecutive shots may
 camera move; avoid reusing a subject unless the story returns to it, and then change angle and
 setting. Mix scales (wide establishing, medium, macro, cutaway diagram). Everything must be buildable
 from simple 3D primitives and shaders; no real person's likeness."""
-    msg = _call(DIRECTOR_SYSTEM, [{"role": "user", "content": prompt}], max_tokens=32000,
-                output_config={"format": {"type": "json_schema", "schema": schema}})
-    data = json.loads(_text(msg))
+    sysf = cache / "director_system.txt"
+    sysf.write_text(DIRECTOR_SYSTEM)
+    answer, _ = _claude(sysf, prompt, cache, schema=schema)
+    data = answer if isinstance(answer, dict) else json.loads(re.sub(r"^```(?:json)?|```$", "", answer.strip(), flags=re.M))
     by_idx = {s["index"]: s for s in data["shots"]}
     look = data.get("look", "")
     return [{"look": look, **by_idx.get(i, {"subject": lines[i]["line"], "action": "", "setting": "",
@@ -267,27 +285,21 @@ def _code_of(text: str) -> str | None:
     return max(m, key=len).strip() if m else None
 
 
-def _img_block(frame) -> dict:
-    buf = io.BytesIO()
-    frame.save(buf, format="JPEG", quality=80)
-    return {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
-                                        "data": base64.standard_b64encode(buf.getvalue()).decode()}}
-
-
 def write_scene(i, sc, plans, vertical, dur, spec_base, prod_wh, cache: Path) -> str | None:
     """Ask Claude for one scene, test it, send failures back. Returns working code or None."""
     from .render import test_scene
 
-    if cache.exists():
-        return cache.read_text()
+    out = cache / f"scene_{i:03d}.js"
+    if out.exists():
+        return out.read_text()
     tw, th = (288, 512) if vertical else (512, 288)
-    messages = [{"role": "user", "content": _scene_prompt(i, sc, plans[i], plans, vertical, dur)}]
+    sysf = cache / "scene_system.txt"
+    prompt, session = _scene_prompt(i, sc, plans[i], plans, vertical, dur), None
     for attempt in range(1 + _conf("fix_rounds", 2)):
-        msg = _call(SCENE_SYSTEM, messages, max_tokens=32000)
-        code = _code_of(_text(msg))
-        messages.append({"role": "assistant", "content": msg.content})
+        answer, session = _claude(sysf, prompt, cache, resume=session, tools="Read" if session else "")
+        code = _code_of(answer if isinstance(answer, str) else "")
         if not code:
-            messages.append({"role": "user", "content": "Answer with the scene code in one ```js block."})
+            prompt = "Answer with the complete scene code in one ```js block."
             continue
         with _test_lock:
             res = test_scene({**spec_base, "type": "custom", "params": {"code": code}, "duration": dur},
@@ -297,13 +309,15 @@ def write_scene(i, sc, plans, vertical, dur, spec_base, prod_wh, cache: Path) ->
             res["ok"], res["error"] = False, (f"too slow: about {res['est_ms']:.0f} ms per frame at full size on the "
                                               f"render machine (budget {budget} ms). Simplify geometry, particle counts or shaders.")
         if res["ok"]:
-            cache.write_text(code)
+            out.write_text(code)
             return code
         print(f"  scene {i + 1}: test failed ({res['error'][:120]}), asking Claude to fix")
-        content = [{"type": "text", "text": f"The test render failed:\n{res['error']}\nFix it and send the full corrected scene."}]
+        prompt = f"The test render failed:\n{res['error']}\n"
         if res["frames"]:
-            content.insert(0, _img_block(res["frames"][-1]))
-        messages.append({"role": "user", "content": content})
+            frame = cache / f"scene_{i:03d}_test.jpg"
+            res["frames"][-1].save(frame, quality=80)
+            prompt += f"The last test frame is {frame.name} in the current folder; look at it with Read.\n"
+        prompt += "Fix it and send the full corrected scene in one ```js block."
     return None
 
 
@@ -314,18 +328,23 @@ def generate(script: dict, topic: dict, durs: list[float], vertical: bool, d: Pa
     scenes = script["scenes"]
     cache = d / "scenes"
     cache.mkdir(exist_ok=True)
+    (cache / "scene_system.txt").write_text(SCENE_SYSTEM)
     plan_file = cache / "plan.json"
     if plan_file.exists():
         plans = json.loads(plan_file.read_text())
     else:
         print(f"  Claude ({_model()}) is planning {len(scenes)} shots")
-        plans = plan_shots(script, topic, vertical)
+        plans = plan_shots(script, topic, vertical, cache)
         plan_file.write_text(json.dumps(plans, indent=1, ensure_ascii=False))
     _serve_root()  # start the local file server once, before the worker threads
 
     def job(i):
         try:
-            return i, write_scene(i, scenes[i], plans, vertical, durs[i], spec_base, prod_wh, cache / f"scene_{i:03d}.js")
+            return i, write_scene(i, scenes[i], plans, vertical, durs[i], spec_base, prod_wh, cache)
+        except UsageLimit as e:
+            if "earlier in this run" not in str(e):
+                print(f"  Claude stopped: {str(e)[:200]}; remaining scenes use built-in visuals")
+            return i, None
         except Exception as e:
             print(f"  scene {i + 1}: Claude scene failed: {str(e)[:200]}")
             return i, None
@@ -339,9 +358,6 @@ def generate(script: dict, topic: dict, durs: list[float], vertical: bool, d: Pa
                 v["type"], v["params"], v["camera"] = "custom", {"code": code}, None
                 ok += 1
                 print(f"  scene {i + 1}/{len(scenes)}: {plans[i]['subject'][:70]}")
-    inp, out = _PRICES.get(_model(), (4, 20))
-    cost = (_usage["input"] * inp + _usage["cache_write"] * inp * 1.25 + _usage["cache_read"] * inp * 0.1
-            + _usage["output"] * out) / 1e6
-    print(f"  Claude scenes: {ok}/{len(scenes)} ok; tokens in {_usage['input'] + _usage['cache_read'] + _usage['cache_write']:,}"
-          f" out {_usage['output']:,}; about ${cost:.2f}")
+    print(f"  Claude scenes: {ok}/{len(scenes)} ok in {_usage['calls']} requests; tokens in "
+          f"{_usage['input'] + _usage['cache_read'] + _usage['cache_write']:,} (cached {_usage['cache_read']:,}), out {_usage['output']:,}")
     return ok

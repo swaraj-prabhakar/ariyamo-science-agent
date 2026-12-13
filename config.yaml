@@ -79,9 +79,9 @@ ci:
   minutes_per_short: 12
 
 visuals:
-  engine: claude                    # claude = Claude writes a 3D three.js scene for every line (needs the
-                                    # ANTHROPIC_API_KEY secret); builtin = the fixed scene library
-  model: claude-opus-5-5            # claude-sonnet-5-5 costs about half
+  engine: claude                    # claude = Claude Code writes a 3D three.js scene for every line, using your
+                                    # Claude subscription (CLAUDE_CODE_OAUTH_TOKEN secret); builtin = fixed scene library
+  model: claude-opus-5-5            # claude-sonnet-5-5 uses less of the subscription's usage limit
   effort: medium                    # low | medium | high: more = better scenes, more tokens
   workers: 4                        # scenes written in parallel
   fix_rounds: 2                     # times a failing scene goes back to Claude with the error

@@ -141,15 +141,21 @@ def check():
     except Exception as e:
         line(False, "Malayalam narration (AI Studio speech)", str(e)[:300])
     from . import scenegen
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        print("note  Claude 3D scenes: ANTHROPIC_API_KEY not set, so videos use the built-in scene library")
+    if not os.getenv("CLAUDE_CODE_OAUTH_TOKEN"):
+        print("note  Claude 3D scenes: CLAUDE_CODE_OAUTH_TOKEN not set, so videos use the built-in scene library")
+    elif not scenegen.cli():
+        line(False, "Claude Code CLI", "not installed (npm install -g @anthropic-ai/claude-code)")
     else:
         try:
-            r = scenegen.client().messages.create(model=scenegen._model(), max_tokens=64,
-                                                  messages=[{"role": "user", "content": "Reply with the single word: ready"}])
-            line(True, "Claude API key (3D scenes)", f"{scenegen._model()}: " + "".join(b.text for b in r.content if b.type == "text").strip()[:20])
+            import tempfile
+            from pathlib import Path
+            with tempfile.TemporaryDirectory() as tmp:
+                sysf = Path(tmp) / "s.txt"
+                sysf.write_text("Reply with exactly the word asked for.")
+                ans, _ = scenegen._claude(sysf, "Reply with the single word: ready", Path(tmp), timeout=180)
+            line(True, "Claude subscription login (3D scenes)", f"{scenegen._model()}: {str(ans).strip()[:20]}")
         except Exception as e:
-            line(False, "Claude API key (3D scenes)", str(e)[:300])
+            line(False, "Claude subscription login (3D scenes)", str(e)[:300])
     try:
         refs = cfg.get("reference", {}).get("channels", [])
         ch = youtube.channel_by_handle(refs[0]) if refs else None

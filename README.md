@@ -100,7 +100,7 @@ cp .env.example .env                      # fill in the keys below
 ```
 
 1. **Gemini key** (Google AI Studio, https://aistudio.google.com/apikey) → `GEMINI_API_KEY`.
-1. **Claude key** (https://console.anthropic.com → API keys) → `ANTHROPIC_API_KEY`. Claude plans every
+1. **Claude subscription login**: run `claude setup-token` once → `CLAUDE_CODE_OAUTH_TOKEN`. Claude Code (`claude -p`) plans every
    shot and writes a custom three.js scene for each narration line (`agent/scenegen.py`); each scene is
    test-rendered and sent back to Claude if it errors, is blank, frozen or too slow. Optional: without it
    the built-in scene library is used.

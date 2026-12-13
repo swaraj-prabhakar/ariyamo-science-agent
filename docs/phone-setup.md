@@ -14,19 +14,32 @@ have one) → name **Ariyamo Science** → handle **@ariyamoscience**.
 1. Open **aistudio.google.com/apikey** → sign in → **Create API key**.
 2. Copy it into your notes as `GEMINI_API_KEY`.
 
-### 2b. Claude key for the 3D visuals (3 min)
-Claude writes a custom 3D scene for every line of every video. The free Gemini key can't make
-images, so this is what makes the visuals match the topic.
-1. Open **console.anthropic.com** (Desktop site) → sign in or sign up.
-2. **Settings → Billing**: add a card and some credit (pay as you go). Optionally set a monthly
-   spend limit under **Limits**.
-3. **API keys → Create key** → name `ariyamo-github` → copy it into your notes as `ANTHROPIC_API_KEY`.
+### 2b. Claude login for the 3D visuals (10 min, once)
+Claude writes a custom 3D scene for every line of every video, using **your Claude subscription**
+(Pro or Max) through Claude Code, not a paid API key. GitHub needs a long-lived login token for it,
+made once with `claude setup-token` in a terminal:
 
-Cost (estimate): a 9-minute video has ~65 scenes, about $5–8 with the default model
-(`visuals.model: claude-opus-5-5` in `config.yaml`); a Short is about $1–2. At 4 long videos +
-12 Shorts a week that is roughly $150–200 a month. `claude-sonnet-5-5` costs about half.
-Each run prints the exact token use and cost. Without this key the agent still works, using its
+**Android (Termux):**
+1. Install **Termux** from F-Droid (the Play Store version is outdated).
+2. In Termux, run these one at a time:
+   ```
+   pkg update -y && pkg install -y nodejs-lts
+   npm install -g @anthropic-ai/claude-code
+   claude setup-token
+   ```
+3. It shows a link: open it, sign in to your Claude account, approve, and paste the code back
+   into Termux if asked.
+4. It prints a token starting with `sk-ant-oat`. Long-press to copy it into your notes as
+   `CLAUDE_CODE_OAUTH_TOKEN`. Treat it like a password; it lasts about a year.
+
+**iPhone:** there's no proper terminal; do this step later from any computer
+(`npm install -g @anthropic-ai/claude-code` then `claude setup-token`). Until then videos use the
 built-in scene library.
+
+Usage: a 9-minute video is ~65 scenes, which uses a big share of a Pro plan's 5-hour limit; Max
+is more comfortable for 4 videos a week. If the limit is hit mid-video, the remaining scenes use
+built-in visuals and the run still finishes. `visuals.model: claude-sonnet-5-5` in `config.yaml`
+uses less of the limit than the default `claude-opus-5-5`.
 
 ## 3. Google Cloud: YouTube access (15 min)
 Open **console.cloud.google.com** (Desktop site).
@@ -90,7 +103,7 @@ Secrets and variables → Actions → New repository secret**. Add these five, o
 | Name | Value |
 |---|---|
 | `GEMINI_API_KEY` | step 2 |
-| `ANTHROPIC_API_KEY` | step 2b |
+| `CLAUDE_CODE_OAUTH_TOKEN` | step 2b |
 | `YOUTUBE_API_KEY` | step 3.3 |
 | `YT_CLIENT_ID` | step 3.5 |
 | `YT_CLIENT_SECRET` | step 3.5 |
